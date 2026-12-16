@@ -2,7 +2,7 @@ import { UUID_PATTERN } from './identifiers.js'
 import { rankLeaderboard, validateLeaderboardScore } from './leaderboardRules.js'
 import { readStoredObject } from './storage.js'
 
-const API_PATH = '/.netlify/functions/word-alchemy-leaderboard'
+const API_PATH = import.meta.env?.VITE_CF_STATIC === 'true' ? '/api/word-alchemy-leaderboard' : '/.netlify/functions/word-alchemy-leaderboard'
 const LOCAL_KEY = 'scratch-gallery:leaderboards:v1'
 
 function isLocal() {

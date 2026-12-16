@@ -1,9 +1,6 @@
 import { ActivityError } from '../../src/lib/activitySchema.js'
-export function votingResponse(value, status = 200, isPublic = false) {
-  return Response.json(value, { status, headers: { 'Cache-Control': isPublic && status === 200 ? 'public, max-age=0, must-revalidate' : 'no-store',
-    ...(isPublic && status === 200 ? { 'Netlify-CDN-Cache-Control': 'public, durable, max-age=15', 'Netlify-Cache-Tag': 'voting', 'Netlify-Vary': 'query' } : {}),
-    'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow' } })
-}
+import { jsonResponder } from './public-response.mjs'
+export const votingResponse = jsonResponder('voting')
 export function votingFailure(error) {
   if (error instanceof ActivityError) return votingResponse({ error: error.message }, error.status)
   console.error('Voting service failed:', error?.code || error?.name || 'unknown')

@@ -3,7 +3,7 @@ import { PLAY_EVENT_STORE, isProductionPlayRequest, isValidPlayEvent, playEventK
 const headers = { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' }
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } })
 
-export function createPlayCountHandler(getStore, gameIds, eligibility) {
+export function createPlayCountHandler(getStore, gameIds, eligibility, allowedOrigin) {
   return async request => {
     if (!['GET', 'POST'].includes(request.method)) return new Response(null, { status: 405, headers: { ...headers, allow: 'GET, POST' } })
     try {
@@ -12,6 +12,7 @@ export function createPlayCountHandler(getStore, gameIds, eligibility) {
         const knownIds = new Set(ids)
         const store = getStore({ name: PLAY_EVENT_STORE, consistency: 'strong' })
         const counts = Object.fromEntries(ids.map(id => [id, 0]))
+        if (store.readCounts) return json({ counts: await store.readCounts(ids) })
         for await (const { blobs } of store.list({ paginate: true })) {
           for (const { key } of blobs) {
             const id = key.split('/', 1)[0]
@@ -24,7 +25,7 @@ export function createPlayCountHandler(getStore, gameIds, eligibility) {
           'netlify-cache-tag': 'catalog',
         })
       }
-      if (!isProductionPlayRequest(request.url, request.headers.get('origin'))) return json({ error: 'Production writes only' }, 403)
+      if (!isProductionPlayRequest(request.url, request.headers.get('origin'), allowedOrigin)) return json({ error: 'Production writes only' }, 403)
       if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return json({ error: 'JSON content type required' }, 415)
       // Enforce actual bytes too: chunked requests may omit content-length.
       const reader = request.body?.getReader()
@@ -45,6 +46,7 @@ export function createPlayCountHandler(getStore, gameIds, eligibility) {
       try { event = JSON.parse(body) } catch { return json({ error: 'Invalid JSON' }, 400) }
       if (!isValidPlayEvent(event) || !(eligibility ? await eligibility(event.gameId) : gameIds.includes(event.gameId))) return json({ error: 'Invalid play event' }, 400)
       const store = getStore({ name: PLAY_EVENT_STORE, consistency: 'strong' })
+      if (store.recordPlay) return json({ count: await store.recordPlay(event) }, 201)
       await store.set(playEventKey(event.gameId, event.eventId), new Date().toISOString())
       let count = 0
       for await (const { blobs } of store.list({ prefix: `${event.gameId}/`, paginate: true })) count += blobs.length

@@ -31,7 +31,7 @@ export function memoryStore(initial = {}) {
       return (await store.list(path))
         .filter(item => (!options.where || item[options.where.field] === options.where.value) && fields.every(field => Object.hasOwn(item, field)))
         .filter(item => options.after === undefined || compare(values(item), after) > 0)
-        .sort((a, b) => compare(values(a), values(b))).slice(0, options.limit)
+        .sort((a, b) => compare(values(a), values(b))).slice(options.offset || 0).slice(0, options.limit)
     },
     transaction(callback) {
       const result = queue.then(async () => {
@@ -122,6 +122,10 @@ test('cursor uses stable server ordering, excludes drafts and rejects stale revi
   assert.deepEqual(first.items.map(work => work.id), assets.slice(1, 10).reverse().map(asset => asset.id))
   assert.deepEqual(second.items.map(work => work.id), [assets[0], ...assets.slice(10, 18)].map(asset => asset.id))
   const last = await listPublishedWorks(store, m, 'test', { cursor: second.cursor })
+  store.data.get('siteSettings/catalog').counts.student = assets.length
+  assert.deepEqual((await listPublishedWorks(store, m, 'test', { page: 2 })).items, second.items)
+  assert.deepEqual((await listPublishedWorks(store, m, 'test', { page: 3 })).items, last.items)
+  await assert.rejects(listPublishedWorks(store, m, 'test', { page: 4 }), error => error.status === 404)
   assert.deepEqual(last.items.map(work => work.id), assets.slice(18).map(asset => asset.id))
   assert.equal((await listPublishedWorks(store, m, 'test', { role: 'student', q: '找到' })).items[0].title, '找到目標')
   assert.equal((await listPublishedWorks(store, m, 'test', { role: 'teacher' })).items.length, 0)

@@ -18,13 +18,15 @@ export function createSiteState(initial = legacySiteState()) {
       if (state.value.mode === 'firebase') state.value = emptySiteState('unavailable')
     } finally { pending = false }
   }
-  function start() {
-    void refresh()
+  function start(immediate = true) {
+    if (timer !== undefined) return
+    if (immediate) void refresh()
     timer = window.setInterval(refresh, 30000)
     document.addEventListener('visibilitychange', refresh)
   }
   function stop() {
     window.clearInterval(timer)
+    timer = undefined
     document.removeEventListener('visibilitychange', refresh)
   }
   return { state, start, stop, refresh }

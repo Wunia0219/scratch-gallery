@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { relative, join, sep } from 'node:path'
 import { siteConfig } from './site-policy.mjs'
+import { galleryPath, PAGE_SIZE } from '../src/lib/galleryPages.js'
+import { legacyCatalog } from '../netlify/lib/catalog-runtime.mjs'
 import { loadEnv } from 'vite'
 import { releasedFilesOnly } from './lib/released-files.mjs'
 import { sharedResourcePaths } from './lib/game-assets.mjs'
@@ -11,7 +13,7 @@ const games = JSON.parse(await readFile('public/games.json', 'utf8'))
 const { origin, indexable } = siteConfig()
 const firebaseCatalog = process.env.CATALOG_DATA_MODE === 'firebase'
 if (indexable) assert.equal(origin, 'https://giraffegallery.com', 'production origin must use the verified custom domain')
-const sitemap = await readFile('dist/sitemap.xml', 'utf8')
+const sitemap = firebaseCatalog ? '' : await readFile('dist/sitemap.xml', 'utf8')
 const titles = new Set()
 const released = games.filter(game => !game.releasePending)
 if (releasedFilesOnly()) {
@@ -35,11 +37,22 @@ if (releasedFilesOnly()) {
   assert.deepEqual(new Set(paths), shared)
 }
 const showcasePublished = released.some(game => halloweenWorkIds.includes(game.id))
-const pageRoutes = firebaseCatalog ? ['/'] : ['/', '/students/', '/teachers/', halloweenShowcase.path, ...released.map(g => `/works/${g.id}/`)]
+const galleries = ['student', 'teacher'].flatMap(role => {
+  const count = legacyCatalog().filter(game => game.creatorType === role).length
+  return Array.from({ length: Math.max(1, Math.ceil(count / PAGE_SIZE)) }, (_, i) => galleryPath(role, i + 1))
+})
+const pageRoutes = firebaseCatalog ? ['/'] : ['/', ...galleries, halloweenShowcase.path, ...released.map(g => `/works/${g.id}/`)]
 for (const route of pageRoutes) {
   const html = await readFile(`dist${route}index.html`, 'utf8')
   assert.equal((html.match(/<h1\b/g) || []).length, 1, `${route} missing or duplicate h1`)
   assert.match(html, /property="og:title"/)
+  const bootstrap = html.match(/<script type="application\/json" id="catalog-state">(.+?)<\/script>/s)
+  if (bootstrap) {
+    const { game, items = [], related = [] } = JSON.parse(bootstrap[1])
+    for (const work of [game, ...items, ...related].filter(Boolean)) {
+      assert.equal(work.playUrl, `/games/${work.id}/index.html`, 'SSR must preserve the playable HTML entry')
+    }
+  }
   if (indexable) assert.ok(html.includes(`property="og:url" content="${origin}${route}"`))
   assert.doesNotMatch(html, /(?:src|href)="\/src\//, 'development asset URL in generated HTML')
   const pageIndexable = indexable && (route !== halloweenShowcase.path || showcasePublished)
@@ -50,9 +63,10 @@ for (const route of pageRoutes) {
   titles.add(title)
   if (route !== '/') assert.equal(sitemap.includes(`<loc>${origin}${route}</loc>`), pageIndexable, 'page and sitemap indexing differ')
 }
-assert.equal((sitemap.match(/<loc>/g) || []).length, indexable && !firebaseCatalog ? released.length + 3 + Number(showcasePublished) : 0)
+assert.equal((sitemap.match(/<loc>/g) || []).length, indexable && !firebaseCatalog ? released.length + 1 + galleries.length + Number(showcasePublished) : 0)
 if (firebaseCatalog) {
   const files = await readdir('dist')
+  for (const path of ['students', 'teachers', 'sitemap.xml']) assert.ok(!files.includes(path), `static file shadows Firebase route: ${path}`)
   assert.equal(files.includes('works'), false, 'Firebase build must not publish stale static work pages')
   assert.equal(files.includes('events'), false, 'Firebase build must not publish stale static showcase pages')
   assert.equal(files.includes('games.json'), false, 'draft source catalog must not be public')

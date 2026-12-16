@@ -10,6 +10,7 @@ import HalloweenAnnouncement from './HalloweenAnnouncement.vue'
 import previews from '../../public/standalone-games.json'
 
 const GamePlayerDialog = defineAsyncComponent(() => import('./GamePlayerDialog.vue'))
+const liveVoting = import.meta.env.VITE_CF_STATIC !== 'true'
 const VotingResults = defineAsyncComponent(() => import('./VotingResults.vue'))
 const { t, language } = useLanguage()
 const now = useNow()
@@ -205,7 +206,7 @@ function updateSlide(event) {
       {{ t('announcementPosition', { current: currentSlide + 1, count: slides.length }) }}
     </p>
 
-    <VotingResults v-if="activityPublished" v-show="activeAnnouncement === 'challenge'" :key="activity.id" :activity-id="activity.id" />
+    <VotingResults v-if="liveVoting && activityPublished" v-show="activeAnnouncement === 'challenge'" :key="activity.id" :activity-id="activity.id" />
     <GamePlayerDialog v-if="activityPublished && halloweenPreview && previewOpen" :game="halloweenPreview" @close="previewOpen = false" />
   </section>
 </template>

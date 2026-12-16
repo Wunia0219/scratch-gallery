@@ -7,8 +7,9 @@ import { useGames } from './composables/useGames.js'
 import { useSiteState } from './composables/useSiteState.js'
 import { usePlayCounts } from './composables/usePlayCounts.js'
 import { useLanguage } from './i18n.js'
+import { galleryPath, PAGE_SIZE } from './lib/galleryPages.js'
 
-const props = defineProps({ creatorType: { type: String, required: true } })
+const props = defineProps({ creatorType: { type: String, required: true }, page: { type: Number, default: 1 } })
 const GamePlayerDialog = defineAsyncComponent(() => import('./components/GamePlayerDialog.vue'))
 const { games, classes, total, cursor, revision, loading, error, load } = useGames(props.creatorType)
 const { state } = useSiteState()
@@ -21,18 +22,40 @@ const { counts: playCounts, loaded: playCountsLoaded, load: loadPlayCounts, reco
 
 const isTeacher = computed(() => props.creatorType === 'teacher')
 const visibleGames = games
+const filtered = computed(() => Boolean(query.value.trim() || selectedClass.value !== '全部' || selectedDevice.value !== 'all'))
+const nextPage = computed(() => 1 + Math.ceil(games.value.length / PAGE_SIZE))
+const filtersPending = ref(false)
 function filters() { return { q: query.value.trim(), className: selectedClass.value === '全部' ? '' : selectedClass.value, device: selectedDevice.value } }
 let debounce
-function refresh() { selectedGame.value = null; return load(filters()) }
+function refresh() {
+  selectedGame.value = null
+  return load(filtered.value || props.page === 1 ? filters() : { page: props.page })
+}
+function showMore(event) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
+  event.preventDefault()
+  if (!loading.value) void load(filters(), true)
+}
 const deviceFilters = [
   { id: 'all', label: 'allDevices' },
   { id: 'desktop', label: 'desktop' },
   { id: 'mobile', label: 'mobile' },
 ]
 
-watch([query, selectedClass, selectedDevice], () => { clearTimeout(debounce); debounce = setTimeout(refresh, 250) })
-watch(() => state.value.catalogRevision, value => { if (value && value !== revision.value) { void refresh(); void loadPlayCounts() } })
-onMounted(() => { void refresh(); void loadPlayCounts() })
+watch([query, selectedClass, selectedDevice], () => {
+  clearTimeout(debounce)
+  filtersPending.value = true
+  debounce = setTimeout(() => {
+    filtersPending.value = false
+    void refresh()
+  }, 250)
+})
+watch(() => state.value.catalogRevision, value => { if (value && value !== revision.value) { void refresh(); void loadPlayCounts(true) } })
+onMounted(() => {
+  // The server already read this page. Later catalog revisions trigger a refresh above.
+  if (!games.value.length) void refresh()
+  void loadPlayCounts()
+})
 onBeforeUnmount(() => clearTimeout(debounce))
 
 function play(game) {
@@ -88,11 +111,20 @@ function play(game) {
         <h2>{{ query || selectedClass !== '全部' || selectedDevice !== 'all' ? t('noMatches') : t('collectionEmpty') }}</h2>
         <p>{{ t(cursor ? 'morePending' : 'tryAgain') }}</p>
       </div>
-      <div v-if="cursor" class="load-more">
-        <button class="button button-secondary" type="button" :disabled="loading" @click="load(filters(), true)">
-          {{ loading ? t('loadingMore') : t('showMore', { count: 9 }) }}
+      <nav v-if="!filtered && page > 1 && !filtersPending" class="load-more" :aria-label="t('galleryPages')">
+        <div class="gallery-pages">
+          <a class="button button-secondary" rel="prev" :href="galleryPath(creatorType, page - 1)">{{ t('galleryPrevious') }}</a>
+          <span aria-current="page">{{ t('galleryPage', { page }) }}</span>
+          <a v-if="cursor" class="button button-secondary" rel="next" :href="galleryPath(creatorType, page + 1)">{{ t('galleryNext') }}</a>
+        </div>
+      </nav>
+      <div v-else-if="cursor && !filtersPending" class="load-more">
+        <component :is="filtered ? 'button' : 'a'" class="button button-secondary"
+          :type="filtered ? 'button' : undefined" :disabled="filtered && loading" :aria-disabled="loading"
+          :rel="filtered ? undefined : 'next'" :href="filtered ? undefined : galleryPath(creatorType, nextPage)" @click="showMore">
+          {{ loading ? t('loadingMore') : t('showMore', { count: PAGE_SIZE }) }}
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
-        </button>
+        </component>
         <p>{{ total !== null ? t('showingCount', { shown: visibleGames.length, total }) : t('matchingProjectsLoaded', { count: visibleGames.length }) }}</p>
       </div>
     </section>

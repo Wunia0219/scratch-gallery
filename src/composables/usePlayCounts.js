@@ -1,7 +1,7 @@
 import { readonly, ref } from 'vue'
 import { readStoredObject as readObject, writeStored } from '../lib/storage.js'
 
-const API_PATH = '/.netlify/functions/play-counts'
+const API_PATH = import.meta.env?.VITE_CF_STATIC === 'true' ? '/api/play-counts' : '/.netlify/functions/play-counts'
 const COOLDOWN_MS = 30 * 60 * 1000
 const COUNTS_KEY = 'scratch-gallery:dev-play-counts:v1'
 const COOLDOWNS_KEY = 'scratch-gallery:play-cooldowns:v1'
@@ -36,8 +36,8 @@ function isCoolingDown(gameId, time) {
   return time - lastPlay < COOLDOWN_MS
 }
 
-async function load() {
-  if (loaded.value) return
+async function load(force = false) {
+  if (loaded.value && !force) return
   if (loadingPromise) return loadingPromise
   loadingPromise = (async () => {
     if (isLocalDevelopment()) {

@@ -1,6 +1,6 @@
-import { envValue, getFirebaseServices } from '../lib/firebase-runtime.mjs'
-import { initialSiteState, readPublicState, listPublicActivities } from '../lib/activity-service.mjs'
-import { activityResponse, activityFailure } from '../lib/activity-http.mjs'
+import { envValue, getFirebaseServices } from '../../server/lib/firebase-runtime.mjs'
+import { initialSiteState, readPublicState, listPublicActivities } from '../../server/lib/activity-service.mjs'
+import { activityResponse, activityFailure } from '../../server/lib/activity-http.mjs'
 export default async request => {
   if (request.method !== 'GET') return activityResponse({ error: '不支援此操作' }, 405)
   try {

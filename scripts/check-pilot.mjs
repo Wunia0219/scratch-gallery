@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { legacyCatalog } from '../netlify/lib/catalog-runtime.mjs'
+import { legacyCatalog } from '../server/lib/catalog-runtime.mjs'
 const config = process.argv[2]
 const { origin } = new URL(process.env.PILOT_ORIGIN)
 if (!/^https:\/\/scratch-gallery-pilot\.[a-z0-9-]+\.workers\.dev$/.test(origin)) throw Error('僅供 Cloudflare 測試站')

@@ -1,10 +1,10 @@
 import { purgeCache } from '@netlify/functions'
 import { ActivityError, ACTIVITY_ID } from '../../src/lib/activitySchema.js'
 import { exactKeys } from '../../src/lib/votingSchema.js'
-import { envValue, getFirebaseServices } from '../lib/firebase-runtime.mjs'
-import { votingKey, signVoting, verifyVoting } from '../lib/voting-signature.mjs'
-import { sourceConfiguration, ingestSummary, ingestFailure } from '../lib/voting-service.mjs'
-import { readVotingBody, votingResponse, votingFailure } from '../lib/voting-http.mjs'
+import { envValue, getFirebaseServices } from '../../server/lib/firebase-runtime.mjs'
+import { votingKey, signVoting, verifyVoting } from '../../server/lib/voting-signature.mjs'
+import { sourceConfiguration, ingestSummary, ingestFailure } from '../../server/lib/voting-service.mjs'
+import { readVotingBody, votingResponse, votingFailure } from '../../server/lib/voting-http.mjs'
 export function createVoteSyncHandler({ services = getFirebaseServices, keyFor = votingKey, purge = async () => { if (envValue('CONTEXT')) await purgeCache({ tags: ['voting'] }) } } = {}) {
   return async request => {
     try {

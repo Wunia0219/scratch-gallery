@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { initialActivity, readPublicState, mutateActivity } from '../netlify/lib/activity-service.mjs'
+import { initialActivity, readPublicState, mutateActivity } from '../server/lib/activity-service.mjs'
 import { editableActivity, validateActivity } from '../src/lib/activitySchema.js'
-import { requireOwner, firebaseEnvironment } from '../netlify/lib/firebase-runtime.mjs'
+import { requireOwner, firebaseEnvironment } from '../server/lib/firebase-runtime.mjs'
 
 function memoryStore() {
   const activity = initialActivity()

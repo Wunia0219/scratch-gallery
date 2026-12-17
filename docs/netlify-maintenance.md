@@ -1,6 +1,6 @@
-# Netlify 日常維護指南
+# Netlify 歷史維護紀錄
 
-2026-12-16 起 Netlify 保留既有發布與 Blobs 作為備援，Build status 設為 Stopped。GitHub 的正式發布目標是 Cloudflare。切回前先核對 D1 增量與舊站，詳見[回復步驟](cloudflare-deployment.md)。
+以下內容僅記錄移轉前的設定。正式環境請參閱[Cloudflare 部署與回復](cloudflare-deployment.md)。
 
 2026-09-21 曾讀取帳號、專案及部署資料。查詢時請重新確認權限與部署狀態。
 

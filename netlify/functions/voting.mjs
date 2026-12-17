@@ -1,6 +1,6 @@
-import { envValue, getFirebaseServices } from '../lib/firebase-runtime.mjs'
-import { readPublicVoting } from '../lib/voting-service.mjs'
-import { votingResponse, votingFailure } from '../lib/voting-http.mjs'
+import { envValue, getFirebaseServices } from '../../server/lib/firebase-runtime.mjs'
+import { readPublicVoting } from '../../server/lib/voting-service.mjs'
+import { votingResponse, votingFailure } from '../../server/lib/voting-http.mjs'
 export function createPublicVotingHandler(services = getFirebaseServices) {
   return async request => {
     try {

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { createCatalogPageHandler } from '../netlify/functions/catalog-pages.mjs'
 import api from '../netlify/functions/works.mjs'
-import { legacyCatalog } from '../netlify/lib/catalog-runtime.mjs'
+import { legacyCatalog } from '../server/lib/catalog-runtime.mjs'
 import { renderCatalog } from '../.netlify/server/catalog.mjs'
 import { halloweenShowcase } from '../src/lib/halloweenShowcase.js'
-import { halloweenShowcaseData } from '../netlify/lib/halloween-showcase.mjs'
+import { halloweenShowcaseData } from '../server/lib/halloween-showcase.mjs'
 import { galleryPath, PAGE_SIZE } from '../src/lib/galleryPages.js'
 const previous = { CATALOG_DATA_MODE: process.env.CATALOG_DATA_MODE, SITE_URL: process.env.SITE_URL, CONTEXT: process.env.CONTEXT }
 const template = JSON.parse(await readFile('.netlify/server/catalog-template.json', 'utf8'))
@@ -74,7 +74,7 @@ try {
   process.env.CATALOG_DATA_MODE = 'invalid'
   const failed = await handler(new Request('https://giraffegallery.com/students/'))
   assert.equal(failed.status, 503); assert.equal(failed.headers.get('cache-control'), 'no-store'); assert.match(await failed.text(), /作品暫時無法載入/)
-  const config = await readFile('netlify.toml', 'utf8')
+  const config = await readFile('scripts/fixtures/netlify-bundles.toml', 'utf8')
   assert.match(config, /\[functions\.catalog-pages\][\s\S]*?\.netlify\/catalog\/\*\*/)
   assert.equal((await readdir('.netlify/server')).includes('games'), false)
   console.log('PASS catalog server HTML, metadata, sitemap, 9-item API, escaped content, real 404/503 and runtime files.')

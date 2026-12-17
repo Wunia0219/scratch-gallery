@@ -1,9 +1,9 @@
 import { purgeCache } from '@netlify/functions'
-import { requireOwner, envValue } from '../lib/firebase-runtime.mjs'
-import { catalogServices } from '../lib/catalog-runtime.mjs'
-import { listAdminWorks, listWorkHistory, mutateWork } from '../lib/work-service.mjs'
-import { catalogResponse, catalogFailure } from '../lib/catalog-http.mjs'
-import { readActivityBody } from '../lib/activity-http.mjs'
+import { requireOwner, envValue } from '../../server/lib/firebase-runtime.mjs'
+import { catalogServices } from '../../server/lib/catalog-runtime.mjs'
+import { listAdminWorks, listWorkHistory, mutateWork } from '../../server/lib/work-service.mjs'
+import { catalogResponse, catalogFailure } from '../../server/lib/catalog-http.mjs'
+import { readActivityBody } from '../../server/lib/activity-http.mjs'
 import { ActivityError } from '../../src/lib/activitySchema.js'
 export default async request => {
   try {

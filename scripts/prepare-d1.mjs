@@ -2,8 +2,8 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { PLAY_EVENT_STORE, isValidPlayEvent } from '../netlify/lib/play-events.mjs'
-import { LEADERBOARD_STORE, leaderboardKey, validateLeaderboardEvent, rankLeaderboard } from '../netlify/lib/leaderboards.mjs'
+import { PLAY_EVENT_STORE, isValidPlayEvent } from '../server/lib/play-events.mjs'
+import { LEADERBOARD_STORE, leaderboardKey, validateLeaderboardEvent, rankLeaderboard } from '../server/lib/leaderboards.mjs'
 import { insertPlay, saveScore, scoreValues } from '../cloudflare/storage.mjs'
 
 // Local rehearsal only. Neither the original events nor this SQL belong in a public build.

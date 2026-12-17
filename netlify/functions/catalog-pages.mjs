@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { publicList, publicDetail } from '../lib/public-catalog.mjs'
+import { publicList, publicDetail } from '../../server/lib/public-catalog.mjs'
 import { galleryCsp } from '../../scripts/site-policy.mjs'
 import { halloweenShowcase, halloweenWorkIds } from '../../src/lib/halloweenShowcase.js'
 import { galleryMetadata, galleryPath, galleryRoute } from '../../src/lib/galleryPages.js'
-import { readHalloweenShowcase } from '../lib/halloween-showcase.mjs'
+import { readHalloweenShowcase } from '../../server/lib/halloween-showcase.mjs'
 let runtime
 const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const json = value => JSON.stringify(value).replaceAll('<', '\\u003c')

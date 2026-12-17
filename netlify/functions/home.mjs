@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { envValue, getFirebaseServices } from '../lib/firebase-runtime.mjs'
-import { initialSiteState, readPublicState } from '../lib/activity-service.mjs'
+import { envValue, getFirebaseServices } from '../../server/lib/firebase-runtime.mjs'
+import { initialSiteState, readPublicState } from '../../server/lib/activity-service.mjs'
 import { galleryCsp } from '../../scripts/site-policy.mjs'
-import { readHalloweenShowcase } from '../lib/halloween-showcase.mjs'
+import { readHalloweenShowcase } from '../../server/lib/halloween-showcase.mjs'
 let runtime
 async function loadRuntime() {
   runtime ??= Promise.all([import(pathToFileURL(resolve('.netlify/server/home.mjs')).href), readFile(resolve('.netlify/server/template.json'), 'utf8').then(JSON.parse)])

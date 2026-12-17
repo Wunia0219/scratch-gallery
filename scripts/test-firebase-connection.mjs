@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { loadEnv } from 'vite'
-import { getFirebaseServices } from '../netlify/lib/firebase-runtime.mjs'
-import { initialActivity, readPublicState, mutateActivity, listPublicActivities } from '../netlify/lib/activity-service.mjs'
+import { getFirebaseServices } from '../server/lib/firebase-runtime.mjs'
+import { initialActivity, readPublicState, mutateActivity, listPublicActivities } from '../server/lib/activity-service.mjs'
 import { editableActivity } from '../src/lib/activitySchema.js'
 
 Object.assign(process.env, loadEnv('development', process.cwd(), ''))

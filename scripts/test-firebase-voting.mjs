@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { loadEnv } from 'vite'
-import { getFirebaseServices } from '../netlify/lib/firebase-runtime.mjs'
-import { mutateVoting, ingestSummary, readPublicVoting, exportVoting } from '../netlify/lib/voting-service.mjs'
+import { getFirebaseServices } from '../server/lib/firebase-runtime.mjs'
+import { mutateVoting, ingestSummary, readPublicVoting, exportVoting } from '../server/lib/voting-service.mjs'
 Object.assign(process.env, loadEnv('development', process.cwd(), ''))
 if (!process.argv.includes('--run') || !process.argv.includes(`--project=${process.env.FIREBASE_PROJECT_ID}`) || process.env.CONTEXT) throw new Error('請明確使用 --run --project=<Firebase project ID>，僅供本機驗證')
 const { store, db } = await getFirebaseServices(), base = `voteValidationRuns/${randomUUID()}`

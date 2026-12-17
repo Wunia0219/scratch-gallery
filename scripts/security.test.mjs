@@ -5,7 +5,7 @@ import { isFileLoadingAllowed, normalizePath, resolveConfig } from 'vite'
 import { readFile } from 'node:fs/promises'
 import { validateCatalog, isLocalAsset } from '../src/lib/catalog.js'
 import { siteConfig, assertReleaseReady, galleryCsp, gameCsp, buildHeaders, runtimeSources } from './site-policy.mjs'
-import { countPlayEvents, isProductionPlayRequest, isValidPlayEvent, playEventKey } from '../netlify/lib/play-events.mjs'
+import { countPlayEvents, isProductionPlayRequest, isValidPlayEvent, playEventKey } from '../server/lib/play-events.mjs'
 const games = JSON.parse(await readFile('public/games.json', 'utf8'))
 const creators = JSON.parse(await readFile('public/creators.json', 'utf8'))
 test('Vite serves application code and blocks private workspace files', async () => {

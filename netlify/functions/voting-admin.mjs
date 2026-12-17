@@ -1,10 +1,10 @@
 import { purgeCache } from '@netlify/functions'
-import { envValue, getFirebaseServices, requireOwner } from '../lib/firebase-runtime.mjs'
+import { envValue, getFirebaseServices, requireOwner } from '../../server/lib/firebase-runtime.mjs'
 import { ActivityError } from '../../src/lib/activitySchema.js'
-import { listAdminVoting, mutateVoting, exportVoting } from '../lib/voting-service.mjs'
-import { runSourceControl } from '../lib/voting-control.mjs'
-import { readVotingBody, votingResponse, votingFailure } from '../lib/voting-http.mjs'
-import { connectionReady, privateConnection, votingTemplate } from '../lib/voting-setup.mjs'
+import { listAdminVoting, mutateVoting, exportVoting } from '../../server/lib/voting-service.mjs'
+import { runSourceControl } from '../../server/lib/voting-control.mjs'
+import { readVotingBody, votingResponse, votingFailure } from '../../server/lib/voting-http.mjs'
+import { connectionReady, privateConnection, votingTemplate } from '../../server/lib/voting-setup.mjs'
 export function createVotingAdminHandler({ services = getFirebaseServices, owner = requireOwner, control = runSourceControl, purge = async () => { if (envValue('CONTEXT')) await purgeCache({ tags: ['voting'] }) } } = {}) {
   return async request => {
     try {

@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
 import { appendFile, cp, mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
-import { legacyCatalog } from '../netlify/lib/catalog-runtime.mjs'
-import { initialSiteState } from '../netlify/lib/activity-service.mjs'
-import { halloweenShowcaseData, halloweenTeaserData } from '../netlify/lib/halloween-showcase.mjs'
-import { PRODUCTION_ORIGIN } from '../netlify/lib/play-events.mjs'
+import { legacyCatalog } from '../server/lib/catalog-runtime.mjs'
+import { initialSiteState } from '../server/lib/activity-service.mjs'
+import { halloweenShowcaseData, halloweenTeaserData } from '../server/lib/halloween-showcase.mjs'
+import { PRODUCTION_ORIGIN } from '../server/lib/play-events.mjs'
 import { PAGE_SIZE } from '../src/lib/galleryPages.js'
 import { buildHeaders } from './site-policy.mjs'
 

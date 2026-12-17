@@ -1,6 +1,6 @@
 import { loadEnv } from 'vite'
-import { getFirebaseServices } from '../netlify/lib/firebase-runtime.mjs'
-import { initialActivity } from '../netlify/lib/activity-service.mjs'
+import { getFirebaseServices } from '../server/lib/firebase-runtime.mjs'
+import { initialActivity } from '../server/lib/activity-service.mjs'
 import { contentUpdates } from '../src/contentUpdates.js'
 
 Object.assign(process.env, loadEnv('development', process.cwd(), ''))

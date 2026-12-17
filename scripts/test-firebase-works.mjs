@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { loadEnv } from 'vite'
 import games from '../public/games.json' with { type: 'json' }
 import creators from '../public/creators.json' with { type: 'json' }
-import { getFirebaseServices } from '../netlify/lib/firebase-runtime.mjs'
+import { getFirebaseServices } from '../server/lib/firebase-runtime.mjs'
 import { buildAssetManifest } from './lib/game-assets.mjs'
-import { readPublishedWork, listPublishedWorks, mutateWork, listWorkHistory } from '../netlify/lib/work-service.mjs'
+import { readPublishedWork, listPublishedWorks, mutateWork, listWorkHistory } from '../server/lib/work-service.mjs'
 import { editableWork } from '../src/lib/workSchema.js'
 Object.assign(process.env, loadEnv('development', process.cwd(), ''))
 if (!process.argv.includes('--run') || !process.argv.includes(`--project=${process.env.FIREBASE_PROJECT_ID}`)) throw new Error('雲端驗證需明確使用 --run --project=<Firebase project ID>')

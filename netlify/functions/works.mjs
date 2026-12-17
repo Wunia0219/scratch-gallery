@@ -1,7 +1,7 @@
-import { publicList, publicDetail } from '../lib/public-catalog.mjs'
-import { catalogResponse, catalogFailure } from '../lib/catalog-http.mjs'
+import { publicList, publicDetail } from '../../server/lib/public-catalog.mjs'
+import { catalogResponse, catalogFailure } from '../../server/lib/catalog-http.mjs'
 import { halloweenShowcase } from '../../src/lib/halloweenShowcase.js'
-import { readHalloweenShowcase } from '../lib/halloween-showcase.mjs'
+import { readHalloweenShowcase } from '../../server/lib/halloween-showcase.mjs'
 export default async request => {
   if (request.method !== 'GET') return catalogResponse({ error: '不支援此操作' }, 405)
   try {

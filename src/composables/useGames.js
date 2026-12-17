@@ -15,7 +15,7 @@ export function useGames(role) {
   async function load(filters = {}, more = false) {
     const ticket = ++sequence
     loading.value = true; error.value = ''
-    if (!more) games.value = []
+    if (!more) { games.value = []; cursor.value = null }
     try {
       const params = new URLSearchParams({ role, ...filters, ...(more && cursor.value ? { cursor: cursor.value } : {}) })
       const result = await catalogRequest(`/api/works?${params}`)

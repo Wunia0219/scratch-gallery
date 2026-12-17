@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { PAGE_SIZE } from '../../src/lib/galleryPages.js'
 import { ActivityError, OPERATION_ID } from '../../src/lib/activitySchema.js'
 import { WORK_ID, editableWork, validateWork, publicWork, compareWorksByDate } from '../../src/lib/workSchema.js'
 const publicPath = id => `publicWorks/${id}`
@@ -65,6 +66,9 @@ export async function listPublishedWorks(store, manifest, environment, filters =
   if (!['student', 'teacher'].includes(role) || typeof q !== 'string' || q.length > 120 || typeof className !== 'string' || className.length > 100 || !['all', 'desktop', 'mobile'].includes(device) || typeof cursor !== 'string' || cursor.length > 2000) throw new ActivityError('搜尋條件不正確')
   const stats = await store.get('siteSettings/catalog')
   if (!stats) throw new ActivityError('作品資料尚未初始化', 503)
+  // Direct gallery links can start on a later page. Interactive loads still use cursors.
+  const offset = ((filters.page ?? 1) - 1) * PAGE_SIZE
+  if (offset && offset >= stats.counts[role]) throw new ActivityError('作品分頁不存在', 404)
   const signature = createHash('sha256').update(JSON.stringify([role, q, className, device])).digest('hex').slice(0, 16)
   let after
   if (cursor) {
@@ -82,17 +86,15 @@ export async function listPublishedWorks(store, manifest, environment, filters =
   // Firestore has no substring search. Bound scans to 120 documents per request;
   // an empty page may still have a cursor, so clients can continue explicitly.
   while (scanned < 120 && hasMore && !foundNextMatch) {
-    const limit = Math.min(12, 120 - scanned)
-    const batch = await store.query('publicWorks', { where: { field: 'creatorType', value: role }, orderBy: 'publishedAt', direction: 'desc', thenBy: 'sortKey', after, limit })
+    const limit = Math.min(needle || className || device !== 'all' ? 12 : PAGE_SIZE + 1, 120 - scanned)
+    const batch = await store.query('publicWorks', { where: { field: 'creatorType', value: role }, orderBy: 'publishedAt', direction: 'desc', thenBy: 'sortKey', after, offset: scanned ? 0 : offset, limit })
     for (const work of batch) {
       if ((!className || className === work.className) && (device === 'all' || work.devices.includes(device)) && (!needle || [work.title, work.description, work.category, work.student, work.className, ...work.tags].join(' ').toLocaleLowerCase('zh-Hant').includes(needle))) {
         // Keep the first match of the next page on the far side of the cursor.
-        if (items.length === 9) {
+        if (items.length === PAGE_SIZE) {
           foundNextMatch = true
           break
         }
-        const asset = assetFor(manifest, work.id)
-        if (work.assetVersion !== asset?.assetVersion || !assetsReady(await store.get(`workAssets/${work.id}`), asset, environment)) throw new ActivityError('作品資源正在確認，請稍後重試', 503)
         items.push(work)
       }
       after = [work.publishedAt, work.sortKey]
@@ -100,5 +102,10 @@ export async function listPublishedWorks(store, manifest, environment, filters =
     }
     hasMore = foundNextMatch || batch.length === limit
   }
+  // Validate only the returned page, in parallel, before exposing any of it.
+  await Promise.all(items.map(async work => {
+    const asset = assetFor(manifest, work.id)
+    if (work.assetVersion !== asset?.assetVersion || !assetsReady(await store.get(`workAssets/${work.id}`), asset, environment)) throw new ActivityError('作品資源正在確認，請稍後重試', 503)
+  }))
   return { items, cursor: hasMore ? Buffer.from(JSON.stringify({ after, signature, revision: stats.revision })).toString('base64url') : null, revision: stats.revision, total: !needle && !className && device === 'all' ? stats.counts[role] : null, classes: ['全部', ...Object.keys(stats.classCounts).filter(key => stats.classCounts[key] > 0).sort()], mode: 'firebase' }
 }

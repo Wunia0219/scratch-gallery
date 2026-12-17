@@ -14,6 +14,7 @@ function publicGameCors(server) {
 export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''))
   return {
+  define: { 'import.meta.env.VITE_CF_STATIC': JSON.stringify(process.env.GALLERY_TARGET === 'cloudflare' ? 'true' : 'false') },
   plugins: [vue(), { name: 'sandbox-game-assets', configureServer(server) { publicGameCors(server); server.middlewares.use(localActivityApi) }, configurePreviewServer(server) { publicGameCors(server); server.middlewares.use(localActivityApi); server.middlewares.use(localCatalogPages) } }],
   build: {
     copyPublicDir: !releasedFilesOnly(),

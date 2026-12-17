@@ -127,6 +127,14 @@ try {
   assert.equal(await page.locator('.nav-drawer-nav a[aria-current="page"][href="/students/"]').count(), 1)
   assert.equal(await page.locator('.game-card').count(), initialStudentCards)
   assert.equal(await page.locator('.game-card .game-cover-image').first().getAttribute('src'), newestStudentGame.thumbnail, 'newest student work should appear first')
+  if (students.length > 9) {
+    const more = page.locator('.load-more a[rel="next"]')
+    assert.equal(await more.getAttribute('href'), '/students/page/2/')
+    await more.click()
+    await page.locator('.game-card').nth(9).waitFor()
+    assert.equal(await page.locator('.game-card').count(), Math.min(18, students.length))
+    assert.equal(page.url(), testOrigin + '/students/')
+  }
   await page.locator('.nav-drawer-trigger').click()
   await Promise.all([
     page.waitForURL(`${testOrigin}/#announcements`),
@@ -144,6 +152,22 @@ try {
   await page.locator('.empty-state').waitFor({ state: 'visible' })
   assert.equal(await page.locator('.game-card').count(), 0)
   await page.locator('#gallery-search').fill('')
+  if (students.length > 9) {
+    const lastPage = Math.ceil(students.length / 9)
+    await page.goto(`${testOrigin}/students/page/${lastPage}/`)
+    const search = page.locator('#gallery-search')
+    const previous = page.locator('a[rel="prev"]')
+    const next = page.locator('a[rel="next"]')
+    await previous.waitFor()
+    assert.equal(await next.count(), 0)
+    await search.fill('不存在的作品')
+    await page.locator('.empty-state').waitFor()
+    assert.equal(await previous.count(), 0)
+    await search.fill('')
+    await page.locator('.game-card').first().waitFor()
+    assert.equal(await next.count(), 0)
+    assert.equal(await page.locator('.game-card .game-cover-image').first().getAttribute('src'), students[(lastPage - 1) * 9].thumbnail)
+  }
   await page.goto(`${testOrigin}/teachers/`)
   assert.equal(await page.locator('.nav-drawer-nav a[aria-current="page"][href="/teachers/"]').count(), 1)
   assert.equal(await page.locator('.game-card').count(), teacherCount ? initialTeacherCards : 0)
@@ -165,7 +189,11 @@ try {
     const closeButtonBox = await closeButton.boundingBox()
     assert.ok(closeButtonBox.width >= 44 && closeButtonBox.height >= 44, 'close control should be touch friendly')
     const iframe = page.frameLocator('dialog iframe')
-    await iframe.locator('#launch').waitFor({ state: 'visible', timeout: 30000 })
+    try { await iframe.locator('#launch').waitFor({ state: 'visible', timeout: 30000 }) }
+    catch (error) {
+      console.error('Game launch failed', game.id, page.frames().map(frame => frame.url()), errors.slice(-3))
+      throw error
+    }
     await iframe.locator('.fullscreen-button').waitFor({ state: 'visible' })
     assert.equal(await iframe.locator('html').getAttribute('lang'), 'zh-Hant')
     assert.equal(await iframe.locator('#launch').getAttribute('title'), '點擊開始')
@@ -229,6 +257,13 @@ try {
   assert.equal(await readable.locator('.game-card').count(), 0)
   await readable.goto(`${testOrigin}/students/`)
   assert.equal(await readable.locator('.game-card').count(), initialStudentCards)
+  for (let offset = 9; offset < students.length; offset += 9) {
+    await readable.locator('a[rel="next"]').click()
+    assert.equal(readable.url(), `${testOrigin}/students/page/${offset / 9 + 1}/`)
+    assert.equal(await readable.locator('.game-card').count(), Math.min(9, students.length - offset))
+    assert.equal(await readable.locator('.game-card .game-cover-image').first().getAttribute('src'), students[offset].thumbnail)
+  }
+  assert.equal(await readable.locator('a[rel="next"]').count(), 0)
   await readable.goto(`${testOrigin}/teachers/`)
   assert.equal(await readable.locator('.game-card').count(), teacherCount ? initialTeacherCards : 0)
   await readable.goto(`${testOrigin}/works/${games[0].id}/`)

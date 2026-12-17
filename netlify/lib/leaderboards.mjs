@@ -41,6 +41,7 @@ async function readBody(request, maximum = 1024) {
 }
 
 async function loadEvents(store, gameId) {
+  if (store.topScores) return store.topScores(gameId)
   const events = []
   for await (const { blobs } of store.list({ prefix: `${gameId}/`, paginate: true })) {
     for (const { key } of blobs) {
@@ -51,7 +52,7 @@ async function loadEvents(store, gameId) {
   return events
 }
 
-export function createLeaderboardHandler(getStore, gameIds, clock = () => new Date().toISOString(), eligibility) {
+export function createLeaderboardHandler(getStore, gameIds, clock = () => new Date().toISOString(), eligibility, allowedOrigin) {
   const knownGames = new Set(gameIds)
   return async request => {
     if (!['GET', 'POST'].includes(request.method)) return new Response(null, { status: 405, headers: { ...headers, allow: 'GET, POST' } })
@@ -62,7 +63,7 @@ export function createLeaderboardHandler(getStore, gameIds, clock = () => new Da
         if (!(eligibility ? await eligibility(gameId) : knownGames.has(gameId))) return json({ error: 'Unknown leaderboard' }, 404)
         return json({ leaderboard: rankLeaderboard(await loadEvents(store, gameId)) })
       }
-      if (!isProductionPlayRequest(request.url, request.headers.get('origin'))) return json({ error: 'Production writes only' }, 403)
+      if (!isProductionPlayRequest(request.url, request.headers.get('origin'), allowedOrigin)) return json({ error: 'Production writes only' }, 403)
       if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return json({ error: 'JSON content type required' }, 415)
       const body = await readBody(request)
       if (body === null) return json({ error: 'Request too large' }, 413)
@@ -72,9 +73,12 @@ export function createLeaderboardHandler(getStore, gameIds, clock = () => new Da
       const event = validateLeaderboardEvent(submitted, allowed)
       if (!event) return json({ error: 'Invalid leaderboard event' }, 400)
       const key = leaderboardKey(event.gameId, event.player)
-      const existing = await store.get(key, { type: 'json' })
       const stored = { ...event, achievedAt: clock() }
-      if (!existing || compareScores(stored, existing) < 0) await store.set(key, JSON.stringify(stored))
+      if (store.saveBest) await store.saveBest(key, stored)
+      else {
+        const existing = await store.get(key, { type: 'json' })
+        if (!existing || compareScores(stored, existing) < 0) await store.set(key, JSON.stringify(stored))
+      }
       return json({ leaderboard: rankLeaderboard(await loadEvents(store, event.gameId)) }, 201)
     } catch (error) {
       console.error('Leaderboard storage failed', error)

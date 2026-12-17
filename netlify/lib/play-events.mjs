@@ -15,8 +15,8 @@ export function playEventKey(gameId, eventId) {
   return `${gameId}/${eventId}`
 }
 
-export function isProductionPlayRequest(requestUrl, origin) {
-  return new URL(requestUrl).origin === PRODUCTION_ORIGIN && (!origin || origin === PRODUCTION_ORIGIN)
+export function isProductionPlayRequest(requestUrl, origin, allowed = PRODUCTION_ORIGIN) {
+  return new URL(requestUrl).origin === allowed && (!origin || origin === allowed)
 }
 
 export function countPlayEvents(blobs, gameIds) {

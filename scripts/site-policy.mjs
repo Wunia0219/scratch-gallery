@@ -35,11 +35,13 @@ export function gameCsp(origin) {
   // Sandbox gives games opaque origins; explicit asset hosts and public CORS are required.
   return `default-src 'none'; script-src ${origin} 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src ${origin} data: blob:; media-src ${origin} data: blob:; font-src ${origin} data:; connect-src ${origin}; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts allow-pointer-lock`
 }
-export function buildHeaders(origin, indexable, paths, sources = origin) {
+export function buildHeaders(origin, indexable, paths, sources = origin, runtimes = []) {
   const common = ['/*', '  X-Content-Type-Options: nosniff', '  Referrer-Policy: no-referrer', '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()', '  Strict-Transport-Security: max-age=31536000']
   if (!indexable) common.push('  X-Robots-Tag: noindex, nofollow')
   const pages = [...new Set(['/', '/index.html', '/404.html', ...paths.flatMap(p => [p, `${p}index.html`])])]
-  return common.join('\n') + '\n\n' + pages.map(p => `${p}\n  Content-Security-Policy: ${galleryCsp}\n  X-Frame-Options: DENY\n  Cache-Control: public, max-age=0, must-revalidate`).join('\n\n')
+  return common.join('\n') + '\n\n' + pages.map(p => `${p}\n  Content-Security-Policy: ${galleryCsp}\n  X-Frame-Options: DENY\n  Cache-Control: public, max-age=0, must-revalidate\n  Cloudflare-CDN-Cache-Control: no-store`).join('\n\n')
+    + '\n\n/games/_shared/assets/*\n  Cache-Control: public, max-age=31536000, immutable'
+    + runtimes.map(file => `\n\n/games/_shared/${file}\n  Cache-Control: public, max-age=31536000, immutable`).join('')
     + ['/admin/', '/admin/index.html'].map(path => `\n\n${path}\n  Content-Security-Policy: ${adminCsp()}\n  X-Frame-Options: DENY\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store`).join('')
     + `\n\n/games/*\n  Access-Control-Allow-Origin: *\n  X-Robots-Tag: noindex\n  Content-Security-Policy: ${gameCsp(sources)}\n\n/games.json\n  X-Robots-Tag: noindex\n\n/standalone-games.json\n  X-Robots-Tag: noindex\n\n/creators.json\n  X-Robots-Tag: noindex\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n`
 }

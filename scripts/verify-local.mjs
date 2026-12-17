@@ -11,7 +11,7 @@ env.PUBLISH_RELEASED_ONLY = 'false'
 for (const key of ['SITE_URL', 'CONTEXT', 'NETLIFY', 'URL', 'DEPLOY_URL', 'DEPLOY_PRIME_URL']) delete env[key]
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 console.log('執行免費本機檢查：建置、安全回歸、Chrome 遊戲測試及 npm 弱點掃描。')
-console.log('此指令產生 noindex 測試版 dist/；正式上線請交由 Netlify 重新建置。')
+console.log('此指令產生 noindex 測試版 dist/，正式上線由 GitHub Actions 重新建置。')
 for (const args of [['run', 'verify'], ['run', 'test:browser'], ['audit', '--audit-level=high']]) {
   const result = spawnSync(process.execPath, [npmCli, ...args], { cwd, env, stdio: 'inherit' })
   if (result.error) throw result.error

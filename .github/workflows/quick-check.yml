@@ -9,7 +9,10 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    concurrency:
+      group: quick-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
         with:
@@ -19,12 +22,79 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm audit --prefix .github/wrangler --audit-level=high
+      - run: npm ci --prefix .github/wrangler
       - run: npm run verify
-      - name: Verify public production build
-        run: npm run verify
+      - run: npx --no-install playwright-core install --with-deps chromium
+      - run: npm run test:browser
+      - name: Verify published-only static build
+        run: npm run verify:build
         env:
           CONTEXT: production
           SITE_URL: https://giraffegallery.com
           CATALOG_DATA_MODE: legacy
           ACTIVITY_DATA_MODE: legacy
           PUBLISH_RELEASED_ONLY: 'true'
+      - name: Check isolated Cloudflare package without deployment
+        id: pilot
+        run: npm run cloudflare:pilot
+      - name: Check Worker bundle without credentials
+        run: node .github/wrangler/node_modules/wrangler/bin/wrangler.js versions upload --dry-run --config "$GALLERY_CONFIG"
+        env:
+          GALLERY_CONFIG: ${{ steps.pilot.outputs.config }}
+          WRANGLER_SEND_METRICS: 'false'
+      - name: Verify Firebase templates without production credentials
+        run: npm run verify:build
+        env:
+          CONTEXT: production
+          SITE_URL: https://giraffegallery.com
+          CATALOG_DATA_MODE: firebase
+          ACTIVITY_DATA_MODE: firebase
+          CATALOG_LOCAL_ASSETS: 'false'
+
+  deploy:
+    needs: verify
+    if: >-
+      github.repository == 'Wunia0219/scratch-gallery' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: cloudflare-production
+      url: https://giraffegallery.com
+    concurrency:
+      group: cloudflare-production
+      cancel-in-progress: false
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm ci --prefix .github/wrangler
+      - name: Build released works for the production Worker
+        id: build
+        run: npm run cloudflare:pilot -- --production
+        env:
+          GALLERY_D1_ID: ${{ secrets.GALLERY_D1_ID }}
+      - name: Publish this main revision without changing routes
+        run: node scripts/deploy-cloudflare.mjs
+        env:
+          GALLERY_CONFIG: ${{ steps.build.outputs.config }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Check live pages, API and video ranges
+        env:
+          GALLERY_CONFIG: ${{ steps.build.outputs.config }}
+        run: |
+          for wait in 0 10 30; do
+            sleep "$wait"
+            if npm run check:live -- https://giraffegallery.com; then exit 0; fi
+          done
+          exit 1

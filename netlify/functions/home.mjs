@@ -25,12 +25,13 @@ export default async request => {
   }
   state.halloweenShowcase = await showcase
   let content = await renderHome(state)
-  for (const asset of Object.values(template.assets)) if (asset.src) content = content.replaceAll(`/${asset.src}`, `/${asset.file}`)
+  for (const asset of Object.values(template.assets)) if (asset.src?.startsWith('src/')) content = content.replaceAll(`/${asset.src}`, `/${asset.file}`)
   const bootstrap = `<script type="application/json" id="site-state">${JSON.stringify(state).replaceAll('<', '\\u003c')}</script>`
   const html = template.html.replace('__GALLERY_CONTENT__', () => content).replace('</body>', `${bootstrap}</body>`)
   return new Response(request.method === 'HEAD' ? null : html, { status, headers: {
     'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': status === 200 ? 'public, max-age=0, must-revalidate' : 'no-store',
-    'Netlify-CDN-Cache-Control': status === 200 ? 'public, durable, max-age=15' : 'no-store', 'Netlify-Cache-Tag': 'activities',
+    'Netlify-CDN-Cache-Control': status === 200 ? 'public, durable, max-age=15' : 'no-store', 'Netlify-Cache-Tag': 'activities,catalog',
+    'Cloudflare-CDN-Cache-Control': 'no-store',
     'Content-Security-Policy': galleryCsp, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', 'Strict-Transport-Security': 'max-age=31536000',
     ...(!template.indexable ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}),

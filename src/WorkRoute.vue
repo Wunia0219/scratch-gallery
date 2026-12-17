@@ -15,7 +15,7 @@ async function refresh() {
   try { data.value = await catalogRequest(`/api/works/${props.id}`); status.value = 200 } catch (reason) { data.value = null; status.value = reason.status ?? 503 } finally { loading.value = false }
 }
 watch(() => state.value.catalogRevision, value => { if (value && value !== data.value?.revision) { data.value = null; void refresh() } })
-onMounted(refresh)
+onMounted(() => { if (!data.value?.game && status.value !== 404) void refresh() })
 </script>
 <template>
   <WorkPage v-if="data?.game" :key="data.revision" :game="data.game" :related="data.related" />

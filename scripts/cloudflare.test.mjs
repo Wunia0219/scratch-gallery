@@ -1,0 +1,139 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
+import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { createWorker } from '../cloudflare/worker.mjs'
+import { legacyCatalog } from '../netlify/lib/catalog-runtime.mjs'
+import { initialSiteState } from '../netlify/lib/activity-service.mjs'
+import { jsonResponder } from '../netlify/lib/public-response.mjs'
+import { validateSource, validateTarget, release } from './deploy-cloudflare.mjs'
+
+test('only main pushes from the original repository may release', () => {
+  const env = { GITHUB_REPOSITORY: 'Wunia0219/scratch-gallery', GITHUB_REF: 'refs/heads/main',
+    GITHUB_EVENT_NAME: 'push', GITHUB_SHA: 'a'.repeat(40) }
+  const event = { deleted: false, after: env.GITHUB_SHA }
+  validateSource(env, event)
+  for (const change of [{ GITHUB_REF: 'refs/heads/other' }, { GITHUB_REF: 'refs/tags/main' },
+    { GITHUB_REPOSITORY: 'fork/scratch-gallery' }, { GITHUB_SHA: 'b'.repeat(40) },
+    ...['workflow_dispatch', 'pull_request', 'schedule'].map(GITHUB_EVENT_NAME => ({ GITHUB_EVENT_NAME }))]) {
+    assert.throws(() => validateSource({ ...env, ...change }, event))
+  }
+  assert.throws(() => validateSource(env, { ...event, deleted: true }))
+  assert.throws(() => validateTarget({ name: 'scratch-gallery-pilot', d1_databases: [] }))
+})
+
+test('stale runs and ambiguous uploads cannot switch live traffic', async () => {
+  const calls = [], run = (...args) => calls.push(args)
+  const id = randomUUID()
+  const output = JSON.stringify({ type: 'version-upload', worker_name: 'scratch-gallery', version_id: id })
+  await assert.rejects(release('old', () => 'new', run, () => output), /before upload/)
+  assert.equal(calls.length, 0)
+  const heads = ['old', 'new']
+  await assert.rejects(release('old', () => heads.shift(), run, () => output), /during upload/)
+  await assert.rejects(release('new', () => 'new', run, () => output + '\n' + output), /ambiguous/)
+  assert.ok(calls.every(([command]) => command === 'upload'))
+  await release('new', () => 'new', run, () => output)
+  assert.deepEqual(calls.at(-1).slice(0, 2), ['deploy', id + '@100%'])
+})
+
+const db = new DatabaseSync(':memory:')
+db.exec(readFileSync('cloudflare/schema.sql', 'utf8'))
+const DB = {
+  prepare(sql) {
+    const stmt = db.prepare(sql)
+    let params = []
+    return {
+      bind(...values) { params = values; return this },
+      all() { return { results: stmt.all(...params) } },
+      run() { return stmt.run(...params) },
+    }
+  },
+  batch(queries) { return queries.map(query => query.all()) },
+}
+const catalog = legacyCatalog(), origin = 'https://scratch-gallery-pilot.test.workers.dev'
+test('只有核准的 MP4 會切片，支援播放、拖曳、條件請求與邊界', async () => {
+  const path = '/assets/test.MP4'
+  const video = createWorker({ catalog, origin, videoSizes: { [path]: 10 } })
+  const ASSETS = { async fetch(req) {
+    assert.equal(req.headers.has('range'), false)
+    const body = new ReadableStream({
+      start(controller) {
+        for (const chunk of ['012', '3456', '789']) controller.enqueue(new TextEncoder().encode(chunk))
+        controller.close()
+      },
+    })
+    return new Response(req.method === 'HEAD' ? null : body, { headers: { 'Content-Type': 'video/mp4', ETag: '"v1"' } })
+  } }
+  const get = (range, extra = {}, method = 'GET') => video.fetch(new Request(origin + path,
+    { headers: { ...(range ? { range } : {}), ...extra }, method }), { ASSETS })
+  for (const [range, bytes, expected] of [['0-1', '01', '0-1'], ['2-7', '234567', '2-7'],
+    ['7-', '789', '7-9'], ['-2', '89', '8-9'], ['8-90', '89', '8-9'], ['-20', '0123456789', '0-9'],
+    ['0-', '0123456789', '0-9']]) {
+    const res = await get('bytes=' + range, { 'If-Range': '"v1"' })
+    assert.equal(res.status, 206)
+    assert.equal(res.headers.get('content-range'), 'bytes ' + expected + '/10')
+    assert.equal(res.headers.get('content-length'), String(bytes.length))
+    assert.equal(await res.text(), bytes)
+  }
+  for (const range of ['10-', '-0', '6-3']) {
+    const res = await get('bytes=' + range)
+    assert.equal(res.status, 416)
+    assert.equal(res.headers.get('content-range'), 'bytes */10')
+  }
+  for (const range of ['', 'bytes=-', 'bytes=1-2,4-5', 'garbage']) {
+    assert.equal(await (await get(range)).text(), '0123456789')
+  }
+  assert.equal((await get('bytes=0-1', { 'If-Range': '"stale"' })).status, 200)
+  assert.equal((await get('bytes=0-1', {}, 'HEAD')).headers.get('accept-ranges'), 'bytes')
+  const other = await video.fetch(new Request(origin + '/assets/other.mp4'), { ASSETS })
+  assert.equal(other.headers.get('accept-ranges'), null)
+})
+const worker = createWorker({ catalog, origin, production: false, state: initialSiteState() })
+const call = (path, data, from = origin) => worker.fetch(new Request(origin + '/api/' + path, data ? {
+  method: 'POST', body: JSON.stringify(data), headers: { origin: from, 'content-type': 'application/json' },
+} : {}), { DB })
+
+test('已上架作品、搜尋、分頁、測試站不提供正式管理介面', async () => {
+  const student = catalog.filter(w => w.creatorType === 'student')
+  const page = await (await call('works?role=student')).json()
+  assert.deepEqual(page.items.map(w => w.id), student.slice(0, 9).map(w => w.id))
+  if (page.cursor) assert.equal((await (await call('works?cursor=' + page.cursor)).json()).items[0].id, student[9].id)
+  assert.equal((await call('works?page=999999')).status, 404)
+  assert.equal((await call('works?page=2&q=test')).status, 400)
+  assert.equal((await call('works/unknown')).status, 404)
+  assert.equal((await (await call('admin/config')).json()).configured, false)
+  assert.equal((await call('admin/activity-save', {})).status, 405)
+})
+test('隔離測試站、拒絕跨站寫入、事件去重、讀取彙總', async () => {
+  const data = { gameId: catalog[0].id, eventId: randomUUID() }
+  assert.equal((await call('play-counts', data, 'https://giraffegallery.com')).status, 403)
+  assert.equal((await call('play-counts', { ...data, gameId: randomUUID() })).status, 400)
+  for (const id of [data.eventId, data.eventId, randomUUID()]) {
+    const res = await call('play-counts', { ...data, eventId: id })
+    assert.equal(res.status, 201)
+  }
+  const res = await call('play-counts')
+  assert.equal((await res.json()).counts[data.gameId], 2)
+  assert.equal(res.headers.get('cache-control'), 'no-store')
+})
+test('同一玩家不覆蓋較佳成績，僅回傳公開前五名', async () => {
+  const gameId = catalog.find(w => w.leaderboard?.type === 'word-alchemy-v1').id
+  const path = 'word-alchemy-leaderboard'
+  for (const player of ['Best', 'best', 'a', 'b', 'c', 'd', 'e']) {
+    const best = player === 'Best'
+    const res = await call(path, { gameId, eventId: randomUUID(), player, floor: best ? 2 : 1, score: best ? 400 : 0 })
+    assert.equal(res.status, 201)
+  }
+  const { leaderboard } = await (await call(path + '?gameId=' + gameId)).json()
+  assert.equal(leaderboard.length, 5)
+  assert.deepEqual(leaderboard[0], { player: 'Best', floor: 2, score: 400 })
+})
+test('敏感或錯誤回應不進 CDN，公開查詢才可短暫快取', () => {
+  const reply = jsonResponder('catalog', 'query=role|page|cursor')
+  for (const response of [reply({}), reply({}, 503, true)]) {
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.ok(!response.headers.has('Netlify-CDN-Cache-Control'))
+  }
+  assert.match(reply({}, 200, true).headers.get('Netlify-Vary'), /page/)
+})

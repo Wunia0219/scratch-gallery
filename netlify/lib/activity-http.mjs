@@ -1,11 +1,6 @@
 import { ActivityError } from '../../src/lib/activitySchema.js'
-export function activityResponse(value, status = 200, isPublic = false) {
-  return Response.json(value, { status, headers: {
-    'Cache-Control': isPublic && status === 200 ? 'public, max-age=0, must-revalidate' : 'no-store',
-    ...(isPublic && status === 200 ? { 'Netlify-CDN-Cache-Control': 'public, durable, max-age=15', 'Netlify-Cache-Tag': 'activities', 'Netlify-Vary': 'query' } : {}),
-    'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow',
-  } })
-}
+import { jsonResponder } from './public-response.mjs'
+export const activityResponse = jsonResponder('activities')
 export function activityFailure(error) {
   if (error instanceof ActivityError) return activityResponse({ error: error.message }, error.status)
   console.error('Activity service failed', error?.code ?? error?.name ?? 'unknown')

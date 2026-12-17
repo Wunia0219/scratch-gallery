@@ -491,6 +491,8 @@ h3 { font-size: 1.15rem; letter-spacing: -.02em; }
 .device-filter-button svg { width: 18px; height: 18px; }
 .game-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .load-more { display: grid; justify-items: center; gap: 8px; margin-top: 32px; }
+.gallery-pages { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; font-weight: 700; }
+.gallery-pages .button { min-height: 44px; padding-inline: 12px; }
 .load-more p { margin: 0; color: var(--muted); font-size: .85rem; font-weight: 650; }
 .collection-gateways { padding-block: 96px; border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent); }
 .collection-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }

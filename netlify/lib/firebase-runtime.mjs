@@ -48,6 +48,7 @@ export async function getFirebaseServices() {
         const values = options.thenBy ? options.after : [options.after]
         query = query.startAfter(...fields.map((field, index) => toStored({ [field]: values[index] })[field]))
       }
+      if (options.offset) query = query.offset(options.offset)
       const snap = await query.limit(options.limit).get()
       return snap.docs.map(doc => ({ ...toPlain(doc.data()), id: doc.id }))
     },

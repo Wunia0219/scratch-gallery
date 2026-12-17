@@ -1,6 +1,8 @@
 # Scratch 學習館
 
-繁體中文／英文 Scratch 作品展示站，使用 Vue 3、Vite 與 Node.js 24。站主在本機打包遊戲，透過 Firebase 管理活動、作品與投票；Netlify Functions／Blobs 提供頁面、計數與排行。
+繁體中文／英文 Scratch 作品展示站，使用 Vue 3、Vite 與 Node.js 24。站主在本機打包遊戲。原站使用 Netlify Functions／Blobs，另有待啟用的 Firebase 管理、作品及投票功能。
+
+正式網址由 Cloudflare 路由 `giraffegallery.com/*` 接入 `scratch-gallery` Worker。只有原始倉庫的 `main` 更新且檢查成功後，GitHub Actions 才自動發布。PR、標籤、其他分支、排程和手動檢查都不發布。Netlify 已停止自動建置，保留原站與 Blobs 備援。詳見[Cloudflare 部署與回復](docs/cloudflare-deployment.md)。
 
 雲端設定與驗收進度見[活動](docs/FIREBASE-ADMIN-SETUP.md)、[作品](docs/FIREBASE-WORKS-SETUP.md)及[投票指南](docs/FIREBASE-VOTING-SETUP.md)。
 
@@ -25,6 +27,8 @@ Chrome 可用 `CHROME_PATH` 指定。`verify:local` 產生 noindex 測試版 `di
 | `scripts/build-site.mjs`、`site-policy.mjs` | 建置伺服器模板、後台、SEO 與 CSP。Firebase 模式動態渲染作品頁和 sitemap，legacy 保留靜態頁。 |
 | `netlify/functions/` | 首頁、公開查詢、站主管理與投票同步。Firestore 由伺服器存取；Google 範本在 `integrations/google-voting/`。 |
 | 計數與排行 | 同瀏覽器計數冷卻 30 分鐘，GET 快取 60 秒；本機使用測試資料。[煉金塔規格](docs/WORD-ALCHEMY-TOWER-DESIGN.md) |
+
+作品庫第一頁沿用 `/students/`、`/teachers/`，後續分頁使用 `/students/page/2/` 等網址。第一頁點「再顯示」會就地載入下一批，停用 JavaScript 仍可沿連結逐頁瀏覽。未篩選的分頁各有自己的 canonical，並列入正式 sitemap。作品庫、作品介紹與萬聖節作品展由 `catalog-pages` 確認頁面存在後，以 301 補上結尾斜線並保留查詢參數；不存在的作品或分頁回傳 404。
 
 ## 匯入與更新作品
 

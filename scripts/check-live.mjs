@@ -50,9 +50,4 @@ if (process.env.GALLERY_CONFIG) {
   }
   console.log('Verified MP4 ranges:', videos.length)
 }
-if (process.argv.includes('--netlify')) {
-  const legacy = await fetch('https://scratch-gallery.netlify.app/', { redirect: 'manual', signal: AbortSignal.timeout(15000) })
-  assert.equal(legacy.status, 301)
-  assert.equal(legacy.headers.get('location'), `${origin}/`)
-}
 console.log('線上正式站抽查通過：HTTPS、安全標頭、作品頁、canonical、sitemap、404。請另外實際遊玩與測試分享預覽。')

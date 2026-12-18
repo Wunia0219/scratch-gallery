@@ -2,7 +2,7 @@
 
 繁體中文／英文 Scratch 作品展示站，使用 Vue 3、Vite 與 Node.js 24。站主在本機打包遊戲。原站使用 Netlify Functions／Blobs，另有待啟用的 Firebase 管理、作品及投票功能。
 
-正式網址由 Cloudflare 路由 `giraffegallery.com/*` 接入 `scratch-gallery` Worker。只有原始倉庫的 `main` 更新且檢查成功後，GitHub Actions 才自動發布。PR、標籤、其他分支、排程和手動檢查都不發布。Netlify 已停止自動建置，保留原站與 Blobs 備援。詳見[Cloudflare 部署與回復](docs/cloudflare-deployment.md)。
+正式網址由 Cloudflare 路由 `giraffegallery.com/*` 接入 `scratch-gallery` Worker。只有原始倉庫的 `main` 更新且檢查成功後，GitHub Actions 才自動發布。PR、標籤、其他分支、排程和手動檢查都不發布。網站回復使用已驗證的 Worker 版本，遊玩紀錄和排行榜使用 D1。詳見[Cloudflare 部署與回復](docs/cloudflare-deployment.md)。
 
 雲端設定與驗收進度見[活動](docs/FIREBASE-ADMIN-SETUP.md)、[作品](docs/FIREBASE-WORKS-SETUP.md)及[投票指南](docs/FIREBASE-VOTING-SETUP.md)。
 
@@ -25,7 +25,8 @@ Chrome 可用 `CHROME_PATH` 指定。`verify:local` 產生 noindex 測試版 `di
 | `public/games.json`、`creators.json` | 本機打包與遷移資料。永久 `creatorId` 關聯作者，role 決定師生分類。獨立示範另存 `standalone-games.json`。 |
 | `src/components/`、`media.js`、`i18n.js` | 導覽、卡片、播放器、媒體及雙語介面。共用樣式在根目錄 `styles.css`。 |
 | `scripts/build-site.mjs`、`site-policy.mjs` | 建置伺服器模板、後台、SEO 與 CSP。Firebase 模式動態渲染作品頁和 sitemap，legacy 保留靜態頁。 |
-| `netlify/functions/` | 首頁、公開查詢、站主管理與投票同步。Firestore 由伺服器存取；Google 範本在 `integrations/google-voting/`。 |
+| `cloudflare/`、`server/lib/` | Worker、影片分段、D1 與共用伺服器邏輯。 |
+| `netlify/functions/` | 保留的舊介面供測試與 Firebase 管理、投票整合使用，正式 Worker 不部署這些函式。 |
 | 計數與排行 | 同瀏覽器計數冷卻 30 分鐘，GET 快取 60 秒；本機使用測試資料。[煉金塔規格](docs/WORD-ALCHEMY-TOWER-DESIGN.md) |
 
 作品庫第一頁沿用 `/students/`、`/teachers/`，後續分頁使用 `/students/page/2/` 等網址。第一頁點「再顯示」會就地載入下一批，停用 JavaScript 仍可沿連結逐頁瀏覽。未篩選的分頁各有自己的 canonical，並列入正式 sitemap。作品庫、作品介紹與萬聖節作品展由 `catalog-pages` 確認頁面存在後，以 301 補上結尾斜線並保留查詢參數；不存在的作品或分頁回傳 404。
@@ -88,12 +89,12 @@ ffmpeg -ss 3 -i src/assets/IMG_3294.MP4 -frames:v 1 -vf "scale=480:-2" -quality 
 
 活動由後台管理。前台每 30 秒及回到頁面時更新，導覽提示在造訪後清除。`src/contentUpdates.js` 保存 legacy 種子與時間規則。[萬聖節筆記](docs/HALLOWEEN-ACTIVITY-NOTES.md)
 
-**每次正式部署皆須站主當次核准。** Netlify 使用 legacy 作品庫時，`PUBLISH_RELEASED_ONLY=true` 僅部署已上架作品、獨立示範及其素材。本機完整檢查涵蓋待上架作品。
+**每次正式部署皆須站主當次核准。** Cloudflare 使用檔案版作品庫時，`PUBLISH_RELEASED_ONLY=true` 僅部署已上架作品、獨立示範及其素材。本機完整檢查涵蓋待上架作品。
 
 切換 Firebase 後，先部署資源、核對正式檔案並登錄，再由後台確認上架。來源 JSON 保持 `releasePending: true`，首次上架起算 NEW 15 天。已部署檔案可由直接網址開啟。只改介紹、標籤、排序或上下架，可直接用後台。
 
 `npm run release:mark -- <作品 UUID>` 在 Firebase 模式使用同一筆發布交易，需先存草稿並驗證正式資源。legacy 模式在核准上架時標記 JSON 日期；正式建置會檢查輸出目錄只包含已上架作品與獨立示範。[作品發布流程](docs/FIREBASE-WORKS-SETUP.md)
 
-Netlify 依 `netlify.toml` 建置並發佈 `dist/` 與 Functions。正式網址為 `https://giraffegallery.com`，由 `SITE_URL`／Netlify `URL` 決定；舊 Netlify 子網域轉址至正式網域，只支援根網域部署。正式頁有 canonical、分享標籤、sitemap；預覽 noindex，無 SPA catch-all。網域／標頭變更後執行 `npm run check:live -- https://giraffegallery.com`。可在 Search Console 提交 sitemap；不保證收錄與排名。
+GitHub Actions 以 `SITE_URL=https://giraffegallery.com` 建置正式網站。Cloudflare 僅發布審核過的靜態資源和 Worker。正式頁包含 canonical、分享標籤與 sitemap，預覽一律 noindex。網域或標頭變更後執行 `npm run check:live -- https://giraffegallery.com`。
 
 維護規則見 [AGENTS.md](AGENTS.md)，安全與 CI 見 [SECURITY.md](SECURITY.md)，歷史用量見 [Netlify 紀錄](docs/netlify-usage-log.md)。Scratch 是 Scratch Foundation 的專案，本站並非 Scratch 官方網站。

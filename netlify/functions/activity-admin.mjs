@@ -1,8 +1,8 @@
 import { purgeCache } from '@netlify/functions'
 import previews from '../../public/standalone-games.json' with { type: 'json' }
-import { envValue, getFirebaseServices, requireOwner, firebaseEnvironment } from '../lib/firebase-runtime.mjs'
-import { listAdminActivities, mutateActivity } from '../lib/activity-service.mjs'
-import { activityResponse, activityFailure, readActivityBody } from '../lib/activity-http.mjs'
+import { envValue, getFirebaseServices, requireOwner, firebaseEnvironment } from '../../server/lib/firebase-runtime.mjs'
+import { listAdminActivities, mutateActivity } from '../../server/lib/activity-service.mjs'
+import { activityResponse, activityFailure, readActivityBody } from '../../server/lib/activity-http.mjs'
 import { ActivityError } from '../../src/lib/activitySchema.js'
 export default async request => {
   const path = new URL(request.url).pathname

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { loadEnv } from 'vite'
 import { chromium } from 'playwright-core'
 import games from '../public/games.json' with { type: 'json' }
-import { getFirebaseServices } from '../netlify/lib/firebase-runtime.mjs'
+import { getFirebaseServices } from '../server/lib/firebase-runtime.mjs'
 import { initializeApp, cert } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 Object.assign(process.env, loadEnv('development', process.cwd(), ''))

@@ -6,12 +6,12 @@ import { loadEnv } from 'vite'
 import { chromium } from 'playwright-core'
 import { initializeApp, cert } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
-import { getFirebaseServices } from '../netlify/lib/firebase-runtime.mjs'
+import { getFirebaseServices } from '../server/lib/firebase-runtime.mjs'
 import { memoryStore } from './lib/test-memory-store.mjs'
-import { ingestSummary } from '../netlify/lib/voting-service.mjs'
+import { ingestSummary } from '../server/lib/voting-service.mjs'
 import { createVotingAdminHandler } from '../netlify/functions/voting-admin.mjs'
 import { createPublicVotingHandler } from '../netlify/functions/voting.mjs'
-import { initialActivity, initialSiteState } from '../netlify/lib/activity-service.mjs'
+import { initialActivity, initialSiteState } from '../server/lib/activity-service.mjs'
 import { publicActivity } from '../src/lib/activitySchema.js'
 Object.assign(process.env, loadEnv('development', process.cwd(), ''))
 if (!process.argv.includes('--run') || !process.argv.includes(`--project=${process.env.FIREBASE_PROJECT_ID}`) || process.env.CONTEXT) throw new Error('請使用 --run --project=<Firebase project ID>，僅供本機驗證')
@@ -21,7 +21,7 @@ const realWorks = (await store.list('publicWorks')).slice(0, 2), activity = { ..
 const localStore = memoryStore({ [`activities/${activity.id}`]: activity, ...Object.fromEntries(realWorks.map(work => [`publicWorks/${work.id}`, work])) })
 let sourceRevision = 0, sourceFail = false
 const control = async (store, id, revision, jobId) => {
-  if (sourceFail) { const { markSyncFailure } = await import('../netlify/lib/voting-service.mjs'); await markSyncFailure(store, id, revision, jobId); return 'failed' }
+  if (sourceFail) { const { markSyncFailure } = await import('../server/lib/voting-service.mjs'); await markSyncFailure(store, id, revision, jobId); return 'failed' }
   const config = await store.get(`votingConfigs/${id}`), source = await store.get(`voteSources/${id}`)
   await ingestSummary(store, { action: 'summary', activityId: id, jobId, sourceRevision: ++sourceRevision, configRevision: config.revision, mappingVersion: config.mappingVersion, sourceGeneratedAt: new Date().toISOString(), countsByWorkId: Object.fromEntries(config.entries.map((entry, index) => [entry.workId, index ? 1 : 2])), ballotCount: 3, selectionCount: 3, invalidCount: 0, excludedCount: 0, formId: source.formId, questionItemId: source.questionItemId, formUrl: config.formUrl, acceptingResponses: config.acceptanceDesired, schemaVerified: true }); return 'confirmed'
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createLeaderboardHandler } from '../netlify/lib/leaderboards.mjs'
+import { createLeaderboardHandler } from '../server/lib/leaderboards.mjs'
 
 export async function testLeaderboardBrowser(browser, testOrigin, gameId) {
   const origin = 'https://giraffegallery.com'

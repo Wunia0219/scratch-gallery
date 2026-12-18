@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import handler from '../netlify/functions/home.mjs'
-import { initialSiteState } from '../netlify/lib/activity-service.mjs'
+import { initialSiteState } from '../server/lib/activity-service.mjs'
 import { halloweenTeaserIds } from '../src/lib/halloweenShowcase.js'
 import { renderHome } from '../.netlify/server/home.mjs'
 const original = process.env.ACTIVITY_DATA_MODE
@@ -52,7 +52,7 @@ try {
   const failedHtml = await failed.text()
   assert.match(failedHtml, /活動資訊暫時無法載入/)
   assert.doesNotMatch(failedHtml, /萬聖節魔法 Scratch 創作挑戰|forms\.gle/)
-  const config = await readFile('netlify.toml', 'utf8')
+  const config = await readFile('scripts/fixtures/netlify-bundles.toml', 'utf8')
   const homeFiles = config.match(/^\[functions\.home\]\s*included_files\s*=\s*(\[[^\r\n]+\])/m)
   assert.ok(homeFiles, 'homepage Function needs an explicit bundle list')
   const included = JSON.parse(homeFiles[1])

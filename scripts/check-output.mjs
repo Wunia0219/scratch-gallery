@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { relative, join, sep } from 'node:path'
 import { siteConfig } from './site-policy.mjs'
 import { galleryPath, PAGE_SIZE } from '../src/lib/galleryPages.js'
-import { legacyCatalog } from '../netlify/lib/catalog-runtime.mjs'
+import { legacyCatalog } from '../server/lib/catalog-runtime.mjs'
 import { loadEnv } from 'vite'
 import { releasedFilesOnly } from './lib/released-files.mjs'
 import { sharedResourcePaths } from './lib/game-assets.mjs'
@@ -15,6 +15,8 @@ const firebaseCatalog = process.env.CATALOG_DATA_MODE === 'firebase'
 if (indexable) assert.equal(origin, 'https://giraffegallery.com', 'production origin must use the verified custom domain')
 const sitemap = firebaseCatalog ? '' : await readFile('dist/sitemap.xml', 'utf8')
 const titles = new Set()
+const descriptions = new Set()
+const links = new Map()
 const released = games.filter(game => !game.releasePending)
 if (releasedFilesOnly()) {
   const json = async path => JSON.parse(await readFile(path, 'utf8'))
@@ -61,7 +63,21 @@ for (const route of pageRoutes) {
   const title = html.match(/<title>(.*?)<\/title>/s)[1]
   assert.ok(!titles.has(title), `duplicate title: ${title}`)
   titles.add(title)
+  if (pageIndexable && !firebaseCatalog) {
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1]?.trim()
+    assert.ok(description && !descriptions.has(description), 'Missing or duplicate description on ' + route)
+    descriptions.add(description)
+    const urls = Array.from(html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi), m => new URL(m[1], origin + route))
+    links.set(route, urls.filter(url => url.origin === origin).map(url => url.pathname))
+  }
   if (route !== '/') assert.equal(sitemap.includes(`<loc>${origin}${route}</loc>`), pageIndexable, 'page and sitemap indexing differ')
+}
+if (links.size) {
+  const reachable = new Set(['/'])
+  for (const path of reachable) {
+    for (const next of links.get(path) ?? []) if (links.has(next)) reachable.add(next)
+  }
+  for (const path of links.keys()) assert.ok(reachable.has(path), 'Unreachable indexable page: ' + path)
 }
 assert.equal((sitemap.match(/<loc>/g) || []).length, indexable && !firebaseCatalog ? released.length + 1 + galleries.length + Number(showcasePublished) : 0)
 if (firebaseCatalog) {

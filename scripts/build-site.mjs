@@ -3,13 +3,13 @@ import { createServer, build, loadEnv } from 'vite'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { siteConfig, assertReleaseReady, buildHeaders, runtimeSources } from './site-policy.mjs'
-import { initialSiteState } from '../netlify/lib/activity-service.mjs'
-import { legacyCatalog } from '../netlify/lib/catalog-runtime.mjs'
+import { initialSiteState } from '../server/lib/activity-service.mjs'
+import { legacyCatalog } from '../server/lib/catalog-runtime.mjs'
 import { buildAssetManifest } from './lib/game-assets.mjs'
 import { copyReleasedFiles, releasedFilesOnly } from './lib/released-files.mjs'
 import { halloweenShowcase } from '../src/lib/halloweenShowcase.js'
 import { galleryMetadata, galleryPath, PAGE_SIZE } from '../src/lib/galleryPages.js'
-import { halloweenShowcaseData, halloweenTeaserData } from '../netlify/lib/halloween-showcase.mjs'
+import { halloweenShowcaseData, halloweenTeaserData } from '../server/lib/halloween-showcase.mjs'
 
 Object.assign(process.env, loadEnv('production', process.cwd(), ''))
 const onlyReleased = releasedFilesOnly()

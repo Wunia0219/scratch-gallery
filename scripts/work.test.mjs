@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { editableWork, validateWork, publicWork } from '../src/lib/workSchema.js'
-import { mutateWork, listPublishedWorks, readPublishedWork, listWorkHistory, listAdminWorks } from '../netlify/lib/work-service.mjs'
+import { mutateWork, listPublishedWorks, readPublishedWork, listWorkHistory, listAdminWorks } from '../server/lib/work-service.mjs'
 import { halloweenTeaserIds, halloweenWorkIds } from '../src/lib/halloweenShowcase.js'
-import { halloweenShowcaseData, halloweenTeaserData, readHalloweenWorks } from '../netlify/lib/halloween-showcase.mjs'
+import { halloweenShowcaseData, halloweenTeaserData, readHalloweenWorks } from '../server/lib/halloween-showcase.mjs'
 import games from '../public/games.json' with { type: 'json' }
 const id = '123e4567-e89b-42d3-a456-426614174000', creatorId = '123e4567-e89b-42d3-a456-426614174001'
 const creator = { id: creatorId, name: '學生甲', className: 'Scratch-115', role: 'student' }

@@ -4,10 +4,11 @@ import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { createWorker } from '../cloudflare/worker.mjs'
-import { legacyCatalog } from '../netlify/lib/catalog-runtime.mjs'
-import { initialSiteState } from '../netlify/lib/activity-service.mjs'
-import { jsonResponder } from '../netlify/lib/public-response.mjs'
+import { legacyCatalog } from '../server/lib/catalog-runtime.mjs'
+import { initialSiteState } from '../server/lib/activity-service.mjs'
+import { jsonResponder } from '../server/lib/public-response.mjs'
 import { validateSource, validateTarget, release } from './deploy-cloudflare.mjs'
+import { snapshotQuery, restoreTest } from './d1-backup.mjs'
 
 test('only main pushes from the original repository may release', () => {
   const env = { GITHUB_REPOSITORY: 'Wunia0219/scratch-gallery', GITHUB_REF: 'refs/heads/main',
@@ -136,4 +137,24 @@ test('敏感或錯誤回應不進 CDN，公開查詢才可短暫快取', () => {
     assert.ok(!response.headers.has('Netlify-CDN-Cache-Control'))
   }
   assert.match(reply({}, 200, true).headers.get('Netlify-Vary'), /page/)
+})
+
+test('30 個模擬裝置同時查詢與重送，遊玩數不重複，快照能離線還原', async () => {
+  const gameId = catalog[0].id
+  const count = async () => (await (await call('play-counts')).json()).counts[gameId]
+  const before = await count()
+  await Promise.all(Array.from({ length: 30 }, async () => {
+    const event = { gameId, eventId: randomUUID() }
+    const replies = await Promise.all([call('works?role=student'), call('play-counts', event), call('play-counts', event)])
+    assert.deepEqual(replies.map(r => r.status), [200, 201, 201])
+  }))
+  assert.equal(await count(), before + 30)
+  const rows = db.prepare(snapshotQuery).all()
+  const counts = restoreTest(rows)
+  assert.equal(counts.plays, db.prepare('SELECT count(*) AS n FROM plays').get().n)
+  assert.equal(counts.scores, db.prepare('SELECT count(*) AS n FROM scores').get().n)
+  assert.throws(() => restoreTest(rows.slice(1)))
+  assert.throws(() => restoreTest(rows.slice(0, -1)))
+  assert.throws(() => restoreTest([...rows, rows[1]]))
+  assert.throws(() => restoreTest(rows.map(r => r.kind === 'totals' ? { ...r, payload: '["unknown",0]' } : r)))
 })

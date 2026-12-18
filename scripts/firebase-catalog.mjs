@@ -2,9 +2,9 @@ import { loadEnv } from 'vite'
 import { readFile } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { buildAssetManifest } from './lib/game-assets.mjs'
-import { getFirebaseServices } from '../netlify/lib/firebase-runtime.mjs'
+import { getFirebaseServices } from '../server/lib/firebase-runtime.mjs'
 import { editableWork, validateWork, publicWork, WORK_ID } from '../src/lib/workSchema.js'
-import { mutateWork } from '../netlify/lib/work-service.mjs'
+import { mutateWork } from '../server/lib/work-service.mjs'
 import { saveCatalogBackup } from './lib/private-backup.mjs'
 
 Object.assign(process.env, loadEnv('development', process.cwd(), ''))

@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { loadEnv } from 'vite'
 import { ACTIVITY_ID } from '../src/lib/activitySchema.js'
-import { votingKey } from '../netlify/lib/voting-signature.mjs'
+import { votingKey } from '../server/lib/voting-signature.mjs'
 const args = process.argv.slice(2), arg = name => args.find(value => value.startsWith(name + '='))?.slice(name.length + 1)
 const activityId = arg('--activity'), setupPath = arg('--setup')
 if (!activityId || !ACTIVITY_ID.test(activityId) || process.env.CONTEXT) throw new Error('僅能在本機使用 --activity=<活動代號> [--setup=<串接 JSON 路徑>]')

@@ -23,18 +23,18 @@ npm run check:live -- https://giraffegallery.com
 
 `verify:local` 執行 verify、Chrome 全遊戲測試及 `npm audit --audit-level=high`，需要 Chrome 與網路。它清除正式部署環境設定，產出 noindex 測試版，正式部署由 GitHub Actions 另行建置。
 
-`test:browser` 使用 127.0.0.1:4173 模擬 Netlify 標頭，檢查遊戲啟動、沙盒／localStorage 隔離、關閉釋放、無 JavaScript 內容，以及中英文頁面在 320–1920 px 的版面。Chrome 路徑用 `CHROME_PATH`；更改 `BROWSER_TEST_PORT` 時建置與測試要一致，避免 CSP 來源不符。
+`test:browser` 使用 127.0.0.1:4173 模擬靜態網站標頭，檢查遊戲啟動、沙盒／localStorage 隔離、關閉釋放、無 JavaScript 內容，以及中英文頁面在 320–1920 px 的版面。Chrome 路徑用 `CHROME_PATH`；更改 `BROWSER_TEST_PORT` 時建置與測試要一致，避免 CSP 來源不符。
 
 Windows ARM64 建置請用 `npm ci` 安裝鎖檔中的 Vite 與 Rolldown 配對。若 Windows 在更新後封鎖原生綁定，先隔離核對修補版本的載入及建置結果，再決定是否更新鎖檔。
 
-`check:live` 唯讀抽查正式標頭、canonical、sitemap、404；網域／標頭變更後必跑。Vite dev／preview 不是完整 Netlify 環境，聲音、全螢幕、手機操作與分享預覽仍需人工確認。
+`check:live` 唯讀抽查正式標頭、canonical、sitemap、404；網域／標頭變更後必跑。Vite dev／preview 不是正式 Worker 環境，聲音、全螢幕、手機操作與分享預覽仍需人工確認。
 
 ## CI 與套件
 
 - `quick-check.yml` 在 PR、main 更新及手動執行時檢查網站與部署工具依賴、verify、Chromium、已上架靜態版、Cloudflare 預覽與 Firebase 模板。檢查工作沒有正式權杖。只有原始倉庫 main push 通過後能執行獨立部署工作。審查合併時須核對 workflow、部署腳本與依賴變更。
 - Cloudflare 預覽及正式 D1 必須分離。Blobs 原始事件、玩家資料與匯入 SQL 只放在 Git 忽略的本機備份目錄，禁止上傳到靜態網站或測試資料庫。詳見[部署與回復](docs/cloudflare-deployment.md)。
 - `security.yml`：每月 1、15 日 02:17 UTC（台灣 10:17）及手動執行，另跑弱點掃描與 Chromium。排程需已合併預設分支、帳號可用，時間可能延遲。
-- Netlify 已停止自動建置。備援檢查確認既有部署仍為 ready，另行核准啟用建置後才檢查新部署。
+- D1 快照包含暱稱與事件識別碼，只能存放在受保護的本機目錄。不可提交至 Git、Actions 日誌或公開建置產物。使用離線還原測試檢查快照。
 - Dependabot 每週檢查，npm minor／patch 與 Actions 分組，major 分開審查；不自動合併。
 - 移除 Firebase 間接相依套件的 `@grpc/grpc-js` override 前，先確認相容版本並重跑弱點掃描。
 - TypeScript 7 曾與目前 vue-tsc 不相容，維持 6.0.3 並暫排除 7.x；升級型別工具鏈時重新評估。不要 `npm audit fix --force`。

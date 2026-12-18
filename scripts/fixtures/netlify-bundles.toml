@@ -1,0 +1,6 @@
+# Offline template isolation tests only. This is not a deployment configuration.
+[functions.home]
+  included_files = [".netlify/server/**", ".netlify/catalog/assets.json"]
+
+[functions.catalog-pages]
+  included_files = [".netlify/server/**", ".netlify/catalog/**"]

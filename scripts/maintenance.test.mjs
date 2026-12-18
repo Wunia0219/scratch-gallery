@@ -10,8 +10,8 @@ import { markGamePublished } from './lib/release-publication.cjs'
 import { studentClasses, validateCatalog } from '../src/lib/catalog.js'
 import { readStoredObject, writeStored } from '../src/lib/storage.js'
 import { featuredActivity, getActivityReminder, getActivityPhase, getWorkUpdate, formatActivityDate } from '../src/contentUpdates.js'
-import { createPlayCountHandler } from '../netlify/lib/play-count-handler.mjs'
-import { createLeaderboardHandler, leaderboardKey, rankLeaderboard, scoreBounds, validateLeaderboardEvent } from '../netlify/lib/leaderboards.mjs'
+import { createPlayCountHandler } from '../server/lib/play-count-handler.mjs'
+import { createLeaderboardHandler, leaderboardKey, rankLeaderboard, scoreBounds, validateLeaderboardEvent } from '../server/lib/leaderboards.mjs'
 
 const require = createRequire(import.meta.url)
 const { createLeaderboardBridge } = require('./lib/leaderboard-bridge.cjs')

@@ -13,10 +13,17 @@
 - GitHub Environment `cloudflare-production` 的 Selected branches and tags 僅允許 Branch `main`，沒有 Tag。不要將憑證移至全倉庫 Secrets。工作流程使用唯讀 GitHub 權限，部署工作序列執行。
 - Environment Secrets 為 `CLOUDFLARE_ACCOUNT_ID`、`GALLERY_D1_ID`、`CLOUDFLARE_API_TOKEN`。權杖僅授予 scratch-gallery 的 Individual Workers Editor，移除網域權限。輪替時建立同範圍的新權杖，更新環境、驗證後撤銷舊權杖。若懷疑洩漏，立即撤銷。可更新 Worker 的人也能透過程式操作已綁定資料庫，須審查 main 寫入權限。
 - 正式 D1 的識別碼雜湊由部署腳本核對。更換資料庫時需重新核實資料、識別碼與雜湊。部署工具鎖定在 .github/wrangler，更新後先確認版本輸出格式及靜態檔打包。
-- 不另接 Workers Builds。Netlify 的 Build status 保持 Stopped，備援站仍可能因直接存取而計量。Cloudflare 動態 API 與七支 MP4 的請求、CPU 和 D1 沿用原方案。
+- 不另接 Workers Builds。正式發布不使用 Netlify。Cloudflare 動態 API 與七支 MP4 的請求、CPU 和 D1 沿用原方案。
 
 ## 故障回復
 
 先對照 GitHub Actions 的部署步驟及 Cloudflare Deployments 中的 Git SHA。上傳失敗時確認原版本仍在服務。若已切換且驗收失敗，暫停後續合併，優先回復至已驗證、與現有 D1 相容的 Worker 版本。重新執行 `npm run check:live -- https://giraffegallery.com`。回復 Worker 不會回復 D1 資料。
 
-Netlify 是手動備援，未與 D1 雙寫。需要切回時，先保存 D1 增量、核對事件與最佳成績並同步差異，確認 Netlify 原部署、網域憑證和轉址。取得站主核准後才切回既有 Netlify 來源，保留 Worker 服務舊快取。勿直接重播過期快照。若需重新部署 Netlify，須另行核准並先查當期額度。
+Worker 路由必須持續涵蓋 `giraffegallery.com/*`，並保留 www 轉址規則。網站不依賴 Netlify 回源。保留舊 API 路徑，舊版客戶端的請求仍由相同 Worker 處理。
+
+## D1 回復與離線驗證
+
+- 正式資料庫使用 [Cloudflare Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)。Workers Paid 支援過去 30 天的時間點。回復會覆寫資料，先保存現況並向站主確認資料庫、UTC 時間、事件差異和可接受的資料損失。回復後重新比對總數、排行榜與公開 API。
+- 需要獨立快照時使用 Node 24、已登入的 Wrangler 和正式建置輸出的設定路徑。先安裝 `npm ci --prefix .github/wrangler`，指定 `GALLERY_CONFIG` 和對應的 Cloudflare 帳戶後執行 `npm run backup:d1`。腳本會核對正式資料庫識別碼，唯讀查詢三張資料表，在 `.packages/d1-backups/` 產生獨立目錄。不會上傳或自動刪除快照。
+- 以相同版本執行 `npm run backup:d1 -- --verify <快照目錄>`。檢查 SHA-256 和資料表版本，以參數化寫入在本機記憶體重建 plays、scores，讓觸發器重算 totals，再比對逐款數量和 SQLite 完整性。這個命令不會改動正式資料庫。
+- 資料表或欄位改變時須同步調整快照的查詢與驗證。保留匹配的 schema 與程式版本。離線快照沒有加密，應限制檔案存取權限。

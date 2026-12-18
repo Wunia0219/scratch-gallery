@@ -44,6 +44,49 @@ const server = createServer(async (req, res) => {
 })
 const testPort = Number(process.env.BROWSER_TEST_PORT || 4173)
 const testOrigin = `http://127.0.0.1:${testPort}`
+
+async function launchGame(frame, game) {
+  // A green-flag script can finish in one VM step. Subscribe before clicking so
+  // even a delayed Playwright check sees that non-monitor scripts actually ran.
+  const state = await frame.evaluateHandle(() => {
+    const runtime = window.scaffolding.vm.runtime
+    const progress = { flag: false, ran: false, idle: false }
+    runtime.once('PROJECT_START', () => {
+      progress.flag = true
+      runtime.once('PROJECT_RUN_START', () => {
+        progress.ran = true
+        runtime.once('PROJECT_RUN_STOP', () => { progress.idle = true })
+      })
+    })
+    return progress
+  })
+  try {
+    await frame.locator('#launch').click()
+    // This fixture returns to idle until the player clicks or presses Space.
+    // Deliberately observe it after the script has ended to cover the CI race.
+    const fireworks = game.id === '943e725d-327a-4565-a349-e81751c5a6aa'
+    if (fireworks) await frame.waitForFunction(s => s.idle, state)
+    await frame.waitForFunction(s => s.ran, state)
+    assert.equal(await frame.locator('#launch').isHidden(), true, 'launch overlay must close')
+    if (fireworks) {
+      const visible = expected => frame.waitForFunction(value =>
+        window.vm.runtime.getSpriteTargetByName('firework').visible === value, expected)
+      await visible(false)
+      await frame.locator('canvas').click()
+      await visible(true)
+      await frame.locator('.green-flag-button').click()
+      await visible(false)
+      await frame.locator('canvas').press('Space')
+      await visible(true)
+    }
+  } catch (error) {
+    console.error('Game startup or interaction failed', game.id, await state.jsonValue().catch(() => 'frame detached'))
+    throw error
+  } finally {
+    await state.dispose()
+  }
+}
+
 await new Promise((resolve, reject) => { server.once('error', reject); server.listen(testPort, '127.0.0.1', resolve) })
 let browser
 try {
@@ -201,8 +244,7 @@ try {
     assert.ok(frame, 'game frame loaded')
     assert.equal(await frame.evaluate(() => { try { return Boolean(parent.document.body) } catch { return false } }), false, 'game must not read parent document')
     assert.equal(await frame.evaluate(() => { try { localStorage.setItem('isolation-test', '1'); return true } catch { return false } }), false, 'game must not access gallery storage')
-    await iframe.locator('#launch').click()
-    await frame.waitForFunction(() => typeof scaffolding !== 'undefined' && scaffolding.vm.runtime.threads.length > 0)
+    await launchGame(frame, game)
     await closeButton.click()
     assert.equal(await page.locator('iframe').count(), 0)
     assert.equal(await page.locator('.work-cover .play-count span').textContent(), '1', 'localhost play count should increment')
@@ -229,8 +271,7 @@ try {
     await page.goto(`${testOrigin}${game.playUrl}?lang=zh-Hant`)
     const launch = page.locator('#launch')
     await launch.waitFor({ state: 'visible', timeout: 30000 })
-    await launch.click()
-    await page.waitForFunction(() => typeof scaffolding !== 'undefined' && scaffolding.vm.runtime.threads.length > 0)
+    await launchGame(page, game)
     console.log(`PASS pending work: private detail + runnable package: ${game.id}`)
   }
   const reduced = await browser.newContext({ reducedMotion: 'reduce' })

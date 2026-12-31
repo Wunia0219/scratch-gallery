@@ -28,6 +28,5 @@ export function compareWorksByDate(a, b) {
 export function publicWork(work, asset, creator) {
   const result = { ...editableWork(work), student: creator.name, className: creator.className, creatorType: creator.role, playUrl: asset.playUrl, detailUrl: `/works/${work.id}/`, publishedAt: work.publishedAt ?? null, assetVersion: asset.assetVersion, revision: work.revision, sortKey: workSortKey(work, creator) }
   if (asset.thumbnailLayers?.length && work.thumbnail === asset.thumbnail) result.thumbnailLayers = asset.thumbnailLayers
-  if (asset.leaderboard) result.leaderboard = asset.leaderboard
   return result
 }

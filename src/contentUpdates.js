@@ -12,7 +12,7 @@ export const featuredActivity = {
 export const contentUpdates = {
   students: 'halloween-works-2026-11-20',
   events: 'halloween-showcase-2026-11-20',
-  teachers: 'word-alchemy-tower-2026-09-20',
+  teachers: 'cave-escape-v22',
 }
 
 export const contentUpdatesStorageKey = 'scratch-gallery-seen-updates'

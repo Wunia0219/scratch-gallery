@@ -27,7 +27,7 @@ Chrome 可用 `CHROME_PATH` 指定。`verify:local` 產生 noindex 測試版 `di
 | `scripts/build-site.mjs`、`site-policy.mjs` | 建置伺服器模板、後台、SEO 與 CSP。Firebase 模式動態渲染作品頁和 sitemap，legacy 保留靜態頁。 |
 | `cloudflare/`、`server/lib/` | Worker、影片分段、D1 與共用伺服器邏輯。 |
 | `netlify/functions/` | 保留的舊介面供測試與 Firebase 管理、投票整合使用，正式 Worker 不部署這些函式。 |
-| 計數與排行 | 同瀏覽器計數冷卻 30 分鐘，GET 快取 60 秒；本機使用測試資料。[煉金塔規格](docs/WORD-ALCHEMY-TOWER-DESIGN.md) |
+| 遊玩紀錄 | 同瀏覽器計數冷卻 30 分鐘，GET 快取 60 秒。DEV 測試站的《岩窟脫困》可選擇訪客遊玩或登入後雲端續玩。 |
 
 作品庫第一頁沿用 `/students/`、`/teachers/`，後續分頁使用 `/students/page/2/` 等網址。第一頁點「再顯示」會就地載入下一批，停用 JavaScript 仍可沿連結逐頁瀏覽。未篩選的分頁各有自己的 canonical，並列入正式 sitemap。作品庫、作品介紹與萬聖節作品展由 `catalog-pages` 確認頁面存在後，以 301 補上結尾斜線並保留查詢參數；不存在的作品或分頁回傳 404。
 

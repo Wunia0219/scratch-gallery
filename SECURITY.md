@@ -1,18 +1,18 @@
 # Scratch Gallery 安全維護
 
-訪客可匿名遊玩。計數保存匿名事件，排行榜另存玩家輸入的名稱與成績。本站無付款或公開上傳。
+訪客可匿名遊玩。計數保存匿名事件，DEV 的《岩窟脫困》使用獨立的測試資料庫保存暱稱、密碼驗證資料與進度。本站無付款或公開上傳。
 
 ## 防護界線
 
 - **管理權限**。API 核對 Firebase ID token（含撤銷狀態）及啟用的 owner。管理寫入限同源並檢查大小、版本及重試識別碼。Firestore 規則拒絕瀏覽器直接存取，Admin SDK 權限由 IAM 控制。
-- **草稿與發布**。草稿、公開資料分開保存；發布、關閉、版本及稽核在同一交易更新。還原作品會建立草稿。前台 API、頁面、sitemap、計數與排行榜均依公開作品判定。Firebase 首次上架須先驗證正式資源雜湊並登錄；正式登錄後禁止以 `--local` 覆寫。
+- **草稿與發布**。草稿、公開資料分開保存；發布、關閉、版本及稽核在同一交易更新。還原作品會建立草稿。前台 API、頁面、sitemap、計數均依公開作品判定。Firebase 首次上架須先驗證正式資源雜湊並登錄；正式登錄後禁止以 `--local` 覆寫。
 - **預覽與快取**。預覽須用獨立 Firebase 專案。正式資料讀取失敗時不回退舊活動。首頁／公開設定 CDN 快取 15 秒，前台每 30 秒更新；隱藏活動及 noindex 都無法保護公開檔案。
 - **私有檔案**。服務帳號限受保護的本機檔案或 Functions 秘密設定。Vite dev 封鎖 `.packages/`、`.netlify/`、SB3 與私密設定。建置檢查阻擋常見私鑰、憑證 JSON、ZIP、SB3 與 source map。`public/` 僅放已授權的公開素材。
 - **遊戲隔離**。iframe 固定 `sandbox="allow-scripts allow-pointer-lock"`，直接開啟遊戲另受 CSP sandbox 限制。遊戲 CSP 只對隔離頁允許行內程式與 eval，資源限指定來源。公開遊戲素材允許不帶憑證的跨來源讀取。
 - **網站標頭**。網站 CSP 限制 script、frame、form、base 與外掛，後台僅額外開放 Google 登入所需來源並設 no-store／noindex。保留 HSTS、nosniff、no-referrer，停用相機、麥克風、定位、付款與 USB。
 - **投票**。獨立表單限每帳號一次，採單題必填，不收姓名或 Email，關閉修改、其他選項與原始摘要。同步／控制分用活動 HMAC，簽章有效 5 分鐘，POST 最多 64 KB。只接版本化完整彙總，忽略過期資料。控制限 Google Script 的 `/exec`；Google 內容站轉址只送 GET。
 - **結算**。啟用後固定規則。須確認 Google 已停止收票並有最新完整統計才可結算；更正另存版本與原因。CSV 指定版本並跳脫公式。根金鑰限本機私密環境或 Functions，活動金鑰存 Apps Script Properties。詳見[投票指南](docs/FIREBASE-VOTING-SETUP.md)。
-- **公開寫入**。計數驗證作品、事件 UUID 及正式同源。GET 快取 60 秒，POST／錯誤 no-store；30 分鐘冷卻由瀏覽器執行。排行核對作品、1–8 位英數名稱、分數範圍及 iframe 訊息來源。匿名成績無法驗證實際遊玩，同名並行寫入可能競爭。詳見[煉金塔筆記](docs/WORD-ALCHEMY-TOWER-DESIGN.md)。
+- **公開寫入**。計數驗證作品、事件 UUID 及正式同源。GET 快取 60 秒，POST／錯誤 no-store；30 分鐘冷卻由瀏覽器執行。
 
 ## 檢查與部署
 

@@ -29,7 +29,7 @@ test('catalog accepts real games and rejects executable URLs, traversal and dupl
   assert.throws(() => validateCatalog([{ ...games[0], releasePending: true, publishedAt: '2026-09-20T00:00:00Z' }], creators))
   assert.throws(() => validateCatalog([{ ...games[0], thumbnailLayers: [{ src: 'https://evil.example/x' }] }], creators))
   assert.throws(() => validateCatalog([{ ...games[0], leaderboard: { type: 'unknown' } }], creators))
-  assert.doesNotThrow(() => validateCatalog([{ ...games[0], leaderboard: { type: 'word-alchemy-v1' } }], creators))
+  assert.throws(() => validateCatalog([{ ...games[0], leaderboard: { type: 'word-alchemy-v1' } }], creators))
 })
 test('production URL and preview indexing fail safely', () => {
   assert.equal(siteConfig({}).indexable, false)

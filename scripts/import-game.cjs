@@ -6,7 +6,6 @@ const JSZip = require('@turbowarp/jszip')
 const { optimizeGamePackage, pruneSharedResources } = require('./optimize-game-package.cjs')
 const { buildEntry, preserveImages, commitImport } = require('./lib/import-transaction.cjs')
 const { UUID_PATTERN, SLUG_PATTERN } = require('../src/lib/identifiers.js')
-const { createLeaderboardBridge } = require('./lib/leaderboard-bridge.cjs')
 
 const { caveGameId } = require('../src/cave/config.js')
 const { prepareCave } = require('./cave/pack.cjs')
@@ -34,7 +33,6 @@ function usage() {
   --objective <目標>    遊戲目標
   --thumbnail <路徑>     選用封面；會複製進作品資料夾
   --standalone <英文代號> 獨立預覽，不加入作品目錄（例如活動示範）
-  --leaderboard          啟用字根煉金塔前五名排行榜橋接
   --replace              覆蓋 --id 或 --standalone 指定的既有內容
   --dry-run              只驗證與打包，不寫入網站
   --help                 顯示說明
@@ -52,7 +50,7 @@ function parseArguments(argv) {
       continue
     }
     const name = argument.slice(2)
-    if (name === 'replace' || name === 'dry-run' || name === 'help' || name === 'leaderboard') {
+    if (name === 'replace' || name === 'dry-run' || name === 'help') {
       options[name] = true
       continue
     }
@@ -197,10 +195,6 @@ async function main() {
   packager.options.controls.fullscreen.enabled = true
   packager.options.app.windowTitle = title
   packager.options.app.packageName = `game-${id}`
-  if (entry.leaderboard?.type === 'word-alchemy-v1' || (standaloneSlug && options.leaderboard)) {
-    packager.options.custom.js = createLeaderboardBridge(id)
-  }
-  console.log('[3/5] 正在打包網站 ZIP')
   if (id === caveGameId) prepareCave(packager)
   const result = await packager.package()
   if (result.type !== 'application/zip') throw new Error(`預期 ZIP，實際得到 ${result.type}`)
@@ -210,9 +204,6 @@ async function main() {
     const index = archive.file('index.html')
     if (!index) throw new Error('測試 ZIP 缺少 index.html')
     const html = await index.async('string')
-    if (entry.leaderboard && !html.includes('scratch-gallery-leaderboard-v1')) {
-      throw new Error('測試 ZIP 缺少作品設定的排行榜橋接')
-    }
     if (!html.includes("className = 'control-button fullscreen-button'")) {
       throw new Error('測試 ZIP 缺少遊戲工具列的全螢幕控制')
     }

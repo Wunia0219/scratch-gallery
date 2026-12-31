@@ -5,7 +5,8 @@
 - 將修改推到大寫 `DEV` 後，查看[測試站部署記錄](https://github.com/Wunia0219/scratch-gallery/actions/workflows/cloudflare-dev.yml?query=branch%3ADEV)。驗證通過後會發布至[測試站](https://scratch-gallery-pilot.nini900219.workers.dev/)，再核對 `/dev-revision.json` 的提交、遊戲、頁面、影片與 API。若驗收失敗，先確認目前版本，再對仍為最新的提交重試，或在 DEV 上回復有問題的變更後重新推送。
 - GitHub Environment `cloudflare-dev` 僅允許 Branch `DEV`，使用環境密鑰 `CLOUDFLARE_ACCOUNT_ID`、`PILOT_D1_ID` 和 `CLOUDFLARE_API_TOKEN`。權杖限定 `scratch-gallery-pilot` 的 Individual Workers Editor。不要沿用正式權杖、使用者登入憑證或正式 D1。不能將權杖寫入版控、工作流程檔或建置輸出。
 - 測試 Worker 和 D1 名稱均為 `scratch-gallery-pilot`。腳本核對資料庫指紋、唯一綁定與網址，僅切換測試 Worker 版本。資料表異動須另行確認目標並執行。任何正式發布仍需獨立核准。
-- 測試站對持有網址的人公開，使用 noindex 並沿用已上架作品清單。未上架的作品、管理頁和正式玩家資料不會隨建置發布。請用測試資料，勿輸入正式帳密。
+- 測試站對持有網址的人公開，使用 noindex。除 DEV 清單中已上架的作品外，只開放《岩窟脫困》V22 預覽。其他草稿、管理頁和正式玩家資料不會隨建置發布。請用測試資料，勿輸入正式帳密。
+- 新建 DEV 資料庫時使用 `cloudflare/schema.sql` 與 `cloudflare/cave/schema.sql`。前者提供遊玩次數，後者提供遊戲帳號、登入工作階段、雲端進度和限流。DEV 沒有公開排行榜。舊正式站的備份格式另存於 `scripts/lib/production-backup-v1.sql`，只供原有備份與還原測試使用。
 
 ## 正式站日常發布
 

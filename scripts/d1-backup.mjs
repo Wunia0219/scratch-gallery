@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { validateTarget } from './deploy-cloudflare.mjs'
 
-const schema = readFileSync(new URL('../cloudflare/schema.sql', import.meta.url), 'utf8')
+const schema = readFileSync(new URL('./lib/production-backup-v1.sql', import.meta.url), 'utf8')
 const hash = data => createHash('sha256').update(data).digest('hex')
 // Keep all three tables and the independent row counts in one read transaction.
 export const snapshotQuery = `SELECT 'counts' AS kind, json_array(

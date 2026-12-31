@@ -5,7 +5,6 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { featuredActivity, getActivityPhase } from '../src/contentUpdates.js'
 import { initialSiteState } from '../server/lib/activity-service.mjs'
-import { testLeaderboardBrowser } from './test-leaderboard-browser.mjs'
 import { testResponsive } from './test-responsive.mjs'
 import { halloweenShowcase, halloweenTeaserIds } from '../src/lib/halloweenShowcase.js'
 import { legacyCatalog } from '../server/lib/catalog-runtime.mjs'
@@ -264,7 +263,6 @@ try {
   assert.equal(await englishPlayer.locator('.pause-button').getAttribute('title'), 'Pause')
   await page.getByRole('button', { name: 'Close game player' }).click()
   await page.getByRole('button', { name: '中文', exact: true }).click()
-  await testLeaderboardBrowser(browser, testOrigin, games.find(game => game.leaderboard)?.id)
   for (const game of pendingGames) {
     const detail = await page.goto(`${testOrigin}/works/${game.id}/`)
     assert.equal(detail.status(), 404, 'pending work must not have a public detail page')

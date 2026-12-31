@@ -20,7 +20,6 @@ function buildEntry({ existing, options, id, creatorId, baseName, standalone, th
     for (const key of ['tags', 'devices']) {
       if (options[key] !== undefined) entry[key] = options[key].split(',').map(value => value.trim()).filter(Boolean)
     }
-    if (options.leaderboard) entry.leaderboard = { type: 'word-alchemy-v1' }
   }
   return entry
 }

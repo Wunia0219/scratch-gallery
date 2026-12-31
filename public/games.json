@@ -120,32 +120,6 @@
     "controls": "電腦按空白鍵或點舞台放煙火，手機輕點舞台。"
   },
   {
-    "description": "辨認英文詞綴與字根，煉成正確單字、擊敗塔中魔物，挑戰更高樓層與排行榜。",
-    "category": "英語學習",
-    "age": "8–12 歲",
-    "tags": [
-      "英文",
-      "字根",
-      "詞綴",
-      "闖關",
-      "排行榜"
-    ],
-    "id": "24871579-c8c8-48e1-a6da-474433f1c16e",
-    "title": "字根煉金塔",
-    "playUrl": "/games/24871579-c8c8-48e1-a6da-474433f1c16e/index.html",
-    "thumbnail": "/games/24871579-c8c8-48e1-a6da-474433f1c16e/cover.webp",
-    "creatorId": "230fe9bc-9a9c-4618-9fd1-04998ab4a20c",
-    "controls": "使用滑鼠選擇詞綴與字根，依畫面提示完成煉金。",
-    "objective": "答對題目擊敗魔物並持續爬塔，以樓層優先、分數次之挑戰前五名。",
-    "devices": [
-      "desktop"
-    ],
-    "leaderboard": {
-      "type": "word-alchemy-v1"
-    },
-    "publishedAt": "2026-09-20T15:38:10.873Z"
-  },
-  {
     "description": "點擊畫面或按空白鍵讓角色跳躍，在沙漠場景中收集「赫」與「蒼」。",
     "category": "創意",
     "age": "全年齡",

@@ -42,7 +42,7 @@ export async function buildAssetManifest(root = resolve('public')) {
     for (const path of thumbnails) paths.add(path)
     for (const path of paths) await add(path)
     const resources = [...paths].sort().map(path => ({ path, sha256: files.get(path) }))
-    works.push({ id: game.id, assetVersion: hash(JSON.stringify(resources)), playUrl: game.playUrl, thumbnail: game.thumbnail, thumbnails, ...(game.thumbnailLayers ? { thumbnailLayers: game.thumbnailLayers } : {}), ...(game.leaderboard ? { leaderboard: game.leaderboard } : {}), sourceOrder, resources })
+    works.push({ id: game.id, assetVersion: hash(JSON.stringify(resources)), playUrl: game.playUrl, thumbnail: game.thumbnail, thumbnails, ...(game.thumbnailLayers ? { thumbnailLayers: game.thumbnailLayers } : {}), sourceOrder, resources })
   }
   const manifest = { schemaVersion: 1, works }
   return { ...manifest, manifestVersion: hash(JSON.stringify(manifest)) }

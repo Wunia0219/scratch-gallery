@@ -1,7 +1,6 @@
 <script setup>
 import { caveGameId } from '../cave/config.js'
 import { defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { loadLeaderboard, submitLeaderboard } from '../lib/leaderboardClient.js'
 import { useLanguage } from '../i18n'
 
 const { t, language } = useLanguage()
@@ -18,19 +17,12 @@ const CaveAccount = defineAsyncComponent(() => import('../cave/CaveAccount.vue')
 const cave = ref(null)
 const cavePlaying = ref(false)
 let closing = false
-const leaderboardChannel = 'scratch-gallery-leaderboard-v1'
-const leaderboardStatus = ref('')
-const retrySubmission = ref(null)
-let leaderboardQueue = Promise.resolve()
-
 watch(
   () => props.game,
   async (game) => {
     cavePlaying.value = false
     initialPlayerLanguage.value = language.value
     playerExpanded.value = false
-    leaderboardStatus.value = ''
-    retrySubmission.value = null
     await nextTick()
     if (game && dialog.value && !dialog.value.open) { closing = false; dialog.value.showModal() }
   },
@@ -83,15 +75,6 @@ function setPlayerExpanded(expanded) {
   playerFrame.value?.contentWindow?.postMessage({ channel: fullscreenChannel, expanded }, '*')
 }
 
-function sendLeaderboard(frame, gameId, leaderboard) {
-  frame.postMessage({
-    channel: leaderboardChannel,
-    action: 'result',
-    gameId,
-    leaderboard,
-  }, '*')
-}
-
 function handleGameMessage(event) {
   const data = event.data
   if (!props.game || event.source !== playerFrame.value?.contentWindow) return
@@ -99,43 +82,6 @@ function handleGameMessage(event) {
     setPlayerExpanded(data.expanded)
     return
   }
-  if (!props.game.leaderboard) return
-  if (!data || data.channel !== leaderboardChannel || data.gameId !== props.game.id) return
-  if (!['load', 'submit'].includes(data.action)) return
-  const frame = event.source
-  const gameId = props.game.id
-  const submission = data.action === 'submit'
-    ? { gameId, eventId: data.eventId, player: data.player, floor: data.floor, score: data.score }
-    : null
-  // Serialize reads after writes so a late GET cannot replace a new score.
-  leaderboardQueue = leaderboardQueue.then(() => syncLeaderboard(frame, gameId, submission))
-}
-
-async function syncLeaderboard(frame, gameId, submission) {
-  const isCurrent = () => frame === playerFrame.value?.contentWindow && gameId === props.game?.id
-  const showStatus = status => {
-    leaderboardStatus.value = status
-    frame.postMessage({ channel: leaderboardChannel, action: 'status', gameId, message: t(status) }, '*')
-  }
-  if (!isCurrent()) return
-  showStatus(submission ? 'scoreSaving' : 'leaderboardLoading')
-  try {
-    const leaderboard = submission ? await submitLeaderboard(submission) : await loadLeaderboard(gameId)
-    if (!isCurrent()) return
-    if (submission) retrySubmission.value = null
-    showStatus(retrySubmission.value ? 'scorePending' : submission ? 'scoreSaved' : 'leaderboardUpdated')
-    sendLeaderboard(frame, gameId, leaderboard)
-  } catch (error) {
-    if (!isCurrent()) return
-    if (submission) retrySubmission.value = submission
-    showStatus(retrySubmission.value ? 'scoreSaveFailed' : 'leaderboardLoadFailed')
-    console.warn('Leaderboard unavailable', error)
-  }
-}
-
-function retryLeaderboard() {
-  if (!retrySubmission.value) return
-  handleGameMessage({ source: playerFrame.value?.contentWindow, data: { ...retrySubmission.value, channel: leaderboardChannel, action: 'submit' } })
 }
 
 onMounted(() => {
@@ -185,10 +131,6 @@ onBeforeUnmount(() => {
         />
       </div>
       <p v-if="game.id !== caveGameId" class="dialog-note">{{ t('closeGame') }}</p>
-      <p v-if="game.leaderboard" class="dialog-note" role="status">
-        {{ leaderboardStatus && t(leaderboardStatus) }}
-        <button v-if="retrySubmission" class="button" type="button" @click="retryLeaderboard">{{ t('scoreRetry') }}</button>
-      </p>
     </template>
   </dialog>
 </template>

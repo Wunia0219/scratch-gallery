@@ -52,7 +52,11 @@ for (const work of catalog) {
   assert.equal(game.headers.get('access-control-allow-origin'), '*')
   assert.match(game.headers.get('content-type'), /text\/html/)
 }
-for (const path of ['/works/missing/', '/admin/', '/games.json', '/game-assets.json', '/.env']) {
+const retired = '24871579-c8c8-48e1-a6da-474433f1c16e'
+assert.ok(!catalog.some(work => work.id === retired))
+for (const path of ['/works/' + retired + '/', '/games/' + retired + '/index.html',
+  '/api/works/' + retired, '/api/word-alchemy-leaderboard', '/.netlify/functions/word-alchemy-leaderboard',
+  '/works/missing/', '/admin/', '/games.json', '/game-assets.json', '/.env']) {
   assert.equal((await get(path)).status, 404, path)
 }
 assert.doesNotMatch(await (await get('/sitemap.xml')).text(), /<loc>/)

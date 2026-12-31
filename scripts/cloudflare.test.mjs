@@ -194,17 +194,16 @@ test('隔離測試站、拒絕跨站寫入、事件去重、讀取彙總', async
   assert.equal((await res.json()).counts[data.gameId], 2)
   assert.equal(res.headers.get('cache-control'), 'no-store')
 })
-test('同一玩家不覆蓋較佳成績，僅回傳公開前五名', async () => {
-  const gameId = catalog.find(w => w.leaderboard?.type === 'word-alchemy-v1').id
-  const path = 'word-alchemy-leaderboard'
-  for (const player of ['Best', 'best', 'a', 'b', 'c', 'd', 'e']) {
-    const best = player === 'Best'
-    const res = await call(path, { gameId, eventId: randomUUID(), player, floor: best ? 2 : 1, score: best ? 400 : 0 })
-    assert.equal(res.status, 201)
+test('移除的作品與排行 API 不可讀寫', async () => {
+  const removed = '24871579-c8c8-48e1-a6da-474433f1c16e'
+  assert.equal((await call('works/' + removed)).status, 404)
+  assert.equal((await call('play-counts', { gameId: removed, eventId: randomUUID() })).status, 400)
+  for (const prefix of ['/api/', '/.netlify/functions/']) {
+    const url = origin + prefix + 'word-alchemy-leaderboard'
+    for (const method of ['GET', 'POST']) {
+      assert.equal((await worker.fetch(new Request(url, { method }), { DB })).status, method === 'GET' ? 404 : 405)
+    }
   }
-  const { leaderboard } = await (await call(path + '?gameId=' + gameId)).json()
-  assert.equal(leaderboard.length, 5)
-  assert.deepEqual(leaderboard[0], { player: 'Best', floor: 2, score: 400 })
 })
 test('敏感或錯誤回應不進 CDN，公開查詢才可短暫快取', () => {
   const reply = jsonResponder('catalog', 'query=role|page|cursor')
@@ -225,6 +224,8 @@ test('30 個模擬裝置同時查詢與重送，遊玩數不重複，快照能�
     assert.deepEqual(replies.map(r => r.status), [200, 201, 201])
   }))
   assert.equal(await count(), before + 30)
+  // The separate production snapshot format still includes the legacy scores table.
+  db.exec(readFileSync('scripts/lib/production-backup-v1.sql', 'utf8'))
   const rows = db.prepare(snapshotQuery).all()
   const counts = restoreTest(rows)
   assert.equal(counts.plays, db.prepare('SELECT count(*) AS n FROM plays').get().n)

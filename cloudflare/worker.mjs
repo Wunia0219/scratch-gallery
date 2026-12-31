@@ -1,5 +1,4 @@
 import { createPlayCountHandler } from '../server/lib/play-count-handler.mjs'
-import { createLeaderboardHandler, LEADERBOARD_TYPE } from '../server/lib/leaderboards.mjs'
 import { PRODUCTION_ORIGIN } from '../server/lib/play-events.mjs'
 import { ActivityError } from '../src/lib/activitySchema.js'
 import { staticList } from '../src/lib/staticCatalog.js'
@@ -15,7 +14,6 @@ const json = (value, status = 200) => Response.json(value, { status, headers: {
 
 export function createWorker({ catalog, state, showcase, teaser, origin, production, videoSizes = {} }) {
   const ids = catalog.map(work => work.id)
-  const ranked = catalog.filter(work => work.leaderboard?.type === LEADERBOARD_TYPE).map(work => work.id)
   return {
     async fetch(request, env) {
       const url = new URL(request.url), path = url.pathname
@@ -29,14 +27,13 @@ export function createWorker({ catalog, state, showcase, teaser, origin, product
         return cave.fetch(request, { CAVE_DB: env.DB, CAVE_ORIGIN: origin })
       }
       const api = path.replace(/^\/\.netlify\/functions\//, '/api/')
-      if (api === '/api/play-counts' || api === '/api/word-alchemy-leaderboard') {
+      if (api === '/api/play-counts') {
         if (request.method === 'POST') {
           if (url.origin !== origin || request.headers.get('Origin') !== origin ||
             production !== (origin === PRODUCTION_ORIGIN)) return json({ error: '來源不符' }, 403)
         }
         const getStore = () => galleryStore(env.DB)
-        const handler = api === '/api/play-counts' ? createPlayCountHandler(getStore, ids, undefined, origin)
-          : createLeaderboardHandler(getStore, ranked, undefined, undefined, origin)
+        const handler = createPlayCountHandler(getStore, ids, undefined, origin)
         const response = await handler(request)
         response.headers.set('X-Robots-Tag', 'noindex, nofollow')
         return response

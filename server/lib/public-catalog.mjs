@@ -22,21 +22,21 @@ export async function publicDetail(id) {
   const list = await publicList({ role: game.creatorType, q: game.category })
   return { game: withStudentControls(game), related: list.items.filter(work => work.id !== id && work.category === game.category).slice(0, 3), revision: list.revision }
 }
-export async function publishedIds(leaderboard = false) {
-  if (catalogMode() === 'legacy') return legacyCatalog().filter(game => !leaderboard || game.leaderboard?.type === 'word-alchemy-v1').map(game => game.id)
+export async function publishedIds() {
+  if (catalogMode() === 'legacy') return legacyCatalog().map(game => game.id)
   const { store, manifest, environment } = await catalogServices()
   const ids = []
   for (const role of ['student', 'teacher']) {
     let cursor = ''
-    do { const page = await listPublishedWorks(store, manifest, environment, { role, cursor }); ids.push(...page.items.filter(game => !leaderboard || game.leaderboard?.type === 'word-alchemy-v1').map(game => game.id)); cursor = page.cursor || '' } while (cursor)
+    do { const page = await listPublishedWorks(store, manifest, environment, { role, cursor }); ids.push(...page.items.map(game => game.id)); cursor = page.cursor || '' } while (cursor)
   }
   return ids
 }
-export async function eligibleWork(id, leaderboard = false) {
+export async function eligibleWork(id) {
   try {
     let game
     if (catalogMode() === 'legacy') game = legacyCatalog().find(work => work.id === id)
     else { const { store, manifest, environment } = await catalogServices(); game = await readPublishedWork(store, manifest, environment, id) }
-    return Boolean(game && (!leaderboard || game.leaderboard?.type === 'word-alchemy-v1'))
+    return Boolean(game)
   } catch (error) { if (error.status === 404) return false; throw error }
 }

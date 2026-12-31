@@ -33,7 +33,7 @@ export function validateCatalog(games, creators) {
     if (game.thumbnailLayers !== undefined && (!Array.isArray(game.thumbnailLayers) || game.thumbnailLayers.some(layer => !layer || !isLocalAsset(layer.src)))) throw new Error('封面圖層無效')
     if (game.tags !== undefined && (!Array.isArray(game.tags) || game.tags.some(tag => typeof tag !== 'string'))) throw new Error('作品標籤無效')
     if (game.devices !== undefined && (!Array.isArray(game.devices) || game.devices.some(device => !['desktop', 'mobile'].includes(device)))) throw new Error('作品裝置無效')
-    if (game.leaderboard !== undefined && (game.leaderboard?.type !== 'word-alchemy-v1' || Object.keys(game.leaderboard).some(key => key !== 'type'))) throw new Error('作品排行榜設定無效')
+    if (game.leaderboard !== undefined) throw new Error('作品包含已停用的設定')
     for (const key of ['controls', 'objective']) if (game[key] !== undefined && typeof game[key] !== 'string') throw new Error('操作或目標說明無效')
     for (const asset of [game.thumbnail, ...(game.thumbnailLayers || []).map(layer => layer.src)].filter(Boolean)) {
       if (!isLocalAsset(asset)) throw new Error('禁止外部或非預期素材網址')

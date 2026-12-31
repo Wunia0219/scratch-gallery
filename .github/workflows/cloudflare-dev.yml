@@ -1,0 +1,78 @@
+name: Deploy DEV test site
+on:
+  push:
+    branches: [DEV]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: >-
+      github.repository == 'Wunia0219/scratch-gallery' &&
+      github.ref == 'refs/heads/DEV' && github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: verify-gallery-dev
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm audit --prefix .github/wrangler --audit-level=high
+      - run: npm run verify
+
+  deploy:
+    needs: verify
+    if: >-
+      github.repository == 'Wunia0219/scratch-gallery' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/DEV' &&
+      github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: cloudflare-dev
+      url: https://scratch-gallery-pilot.nini900219.workers.dev
+    concurrency:
+      group: cloudflare-dev
+      cancel-in-progress: false
+    env:
+      PILOT_ORIGIN: https://scratch-gallery-pilot.nini900219.workers.dev
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix .github/wrangler
+      - name: Build the isolated test site
+        id: build
+        run: npm run cloudflare:pilot
+        env:
+          PILOT_D1_ID: ${{ secrets.PILOT_D1_ID }}
+      - name: Publish only to the pilot Worker
+        run: node scripts/deploy-dev.mjs
+        env:
+          GALLERY_CONFIG: ${{ steps.build.outputs.config }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Check the deployed revision, pages, D1 and game isolation
+        env:
+          GALLERY_CONFIG: ${{ steps.build.outputs.config }}
+        run: |
+          for wait in 0 10 30; do
+            sleep "$wait"
+            if node scripts/check-pilot.mjs "$GALLERY_CONFIG"; then exit 0; fi
+          done
+          exit 1

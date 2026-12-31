@@ -8,7 +8,48 @@ import { legacyCatalog } from '../server/lib/catalog-runtime.mjs'
 import { initialSiteState } from '../server/lib/activity-service.mjs'
 import { jsonResponder } from '../server/lib/public-response.mjs'
 import { validateSource, validateTarget, release } from './deploy-cloudflare.mjs'
+import { validateDevSource, validateDevTarget, publishDev, devOrigin } from './deploy-dev.mjs'
 import { snapshotQuery, restoreTest } from './d1-backup.mjs'
+
+test('DEV only accepts an exact branch push and rejects production or extra bindings', () => {
+  const env = { GITHUB_REPOSITORY: 'Wunia0219/scratch-gallery', GITHUB_REF: 'refs/heads/DEV',
+    GITHUB_EVENT_NAME: 'push', GITHUB_SHA: '1'.repeat(40) }
+  const event = { ref: env.GITHUB_REF, deleted: false, after: env.GITHUB_SHA }
+  validateDevSource(env, event)
+  assert.throws(() => validateSource(env, event))
+  for (const change of [{ GITHUB_REF: 'refs/heads/main' }, { GITHUB_REF: 'refs/heads/dev' },
+    { GITHUB_REF: 'refs/tags/DEV' }, { GITHUB_REPOSITORY: 'fork/scratch-gallery' },
+    { GITHUB_EVENT_NAME: 'pull_request' }, { GITHUB_EVENT_NAME: 'workflow_dispatch' }]) {
+    assert.throws(() => validateDevSource({ ...env, ...change }, event))
+  }
+  for (const change of [{ deleted: true }, { after: '2'.repeat(40) }, { ref: 'refs/heads/main' }]) {
+    assert.throws(() => validateDevSource(env, { ...event, ...change }))
+  }
+  const worker = 'scratch-gallery-pilot'
+  const db = { binding: 'DB', database_name: worker, database_id: randomUUID() }
+  const cfg = { name: worker, main: './entry.mjs', workers_dev: true, preview_urls: false,
+    assets: { directory: './public', binding: 'ASSETS' }, d1_databases: [db] }
+  for (const change of [{}, { name: 'scratch-gallery' }, { routes: ['giraffegallery.com/*'] },
+    { d1_databases: [db, db] }, { d1_databases: [{ ...db, database_name: 'scratch-gallery' }] }]) {
+    assert.throws(() => validateDevTarget({ ...cfg, ...change }, devOrigin))
+  }
+})
+
+test('DEV never activates stale revisions or an upload to the production Worker', async () => {
+  const id = randomUUID()
+  const row = { type: 'version-upload', worker_name: 'scratch-gallery-pilot', version_id: id }
+  const calls = [], deploy = version => calls.push(version)
+  const head = () => 'new'
+  await assert.rejects(publishDev('old', head, () => [row], deploy), /before upload/)
+  const changes = ['new', 'newer']
+  await assert.rejects(publishDev('new', () => changes.shift(), () => [row], deploy), /during upload/)
+  for (const result of [[], [row, row], [{ ...row, worker_name: 'scratch-gallery' }]]) {
+    await assert.rejects(publishDev('new', head, () => result, deploy), /ambiguous/)
+  }
+  assert.deepEqual(calls, [])
+  await publishDev('new', head, () => [row], deploy)
+  assert.deepEqual(calls, [id])
+})
 
 test('only main pushes from the original repository may release', () => {
   const env = { GITHUB_REPOSITORY: 'Wunia0219/scratch-gallery', GITHUB_REF: 'refs/heads/main',

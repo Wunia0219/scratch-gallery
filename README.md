@@ -2,7 +2,7 @@
 
 繁體中文／英文 Scratch 作品展示站，使用 Vue 3、Vite 與 Node.js 24。站主在本機打包遊戲。原站使用 Netlify Functions／Blobs，另有待啟用的 Firebase 管理、作品及投票功能。
 
-正式網址由 Cloudflare 路由 `giraffegallery.com/*` 接入 `scratch-gallery` Worker。只有原始倉庫的 `main` 更新且檢查成功後，GitHub Actions 才自動發布。PR、標籤、其他分支、排程和手動檢查都不發布。網站回復使用已驗證的 Worker 版本，遊玩紀錄和排行榜使用 D1。詳見[Cloudflare 部署與回復](docs/cloudflare-deployment.md)。
+正式網址由 Cloudflare 路由 `giraffegallery.com/*` 接入 `scratch-gallery` Worker。僅原始倉庫的 `main` 推送並通過檢查後會更新正式站。`DEV` 推送使用獨立環境更新[測試站](https://scratch-gallery-pilot.nini900219.workers.dev/)，Worker 與 D1 均為 `scratch-gallery-pilot`。PR、標籤、其他分支、排程和手動檢查都不發布。詳見[Cloudflare 部署與回復](docs/cloudflare-deployment.md)。
 
 雲端設定與驗收進度見[活動](docs/FIREBASE-ADMIN-SETUP.md)、[作品](docs/FIREBASE-WORKS-SETUP.md)及[投票指南](docs/FIREBASE-VOTING-SETUP.md)。
 

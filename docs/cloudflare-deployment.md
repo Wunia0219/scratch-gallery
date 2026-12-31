@@ -1,9 +1,16 @@
 # Gallery 部署與回復
 
-## 日常發布
+## DEV 測試站
+
+- 將修改推到大寫 `DEV` 後，查看[測試站部署記錄](https://github.com/Wunia0219/scratch-gallery/actions/workflows/cloudflare-dev.yml?query=branch%3ADEV)。驗證通過後會發布至[測試站](https://scratch-gallery-pilot.nini900219.workers.dev/)，再核對 `/dev-revision.json` 的提交、遊戲、頁面、影片與 API。若驗收失敗，先確認目前版本，再對仍為最新的提交重試，或在 DEV 上回復有問題的變更後重新推送。
+- GitHub Environment `cloudflare-dev` 僅允許 Branch `DEV`，使用環境密鑰 `CLOUDFLARE_ACCOUNT_ID`、`PILOT_D1_ID` 和 `CLOUDFLARE_API_TOKEN`。權杖限定 `scratch-gallery-pilot` 的 Individual Workers Editor。不要沿用正式權杖、使用者登入憑證或正式 D1。不能將權杖寫入版控、工作流程檔或建置輸出。
+- 測試 Worker 和 D1 名稱均為 `scratch-gallery-pilot`。腳本核對資料庫指紋、唯一綁定與網址，僅切換測試 Worker 版本。資料表異動須另行確認目標並執行。任何正式發布仍需獨立核准。
+- 測試站對持有網址的人公開，使用 noindex 並沿用已上架作品清單。未上架的作品、管理頁和正式玩家資料不會隨建置發布。請用測試資料，勿輸入正式帳密。
+
+## 正式站日常發布
 
 1. 先檢查待上架作品、網站與活動資料。使用 Node 24 和 `npm ci`。本機執行 `npm run verify:local`，以正式參數執行 `npm run verify`。取得站主當次核准才推送或合併 main。
-2. [Quick site checks](https://github.com/Wunia0219/scratch-gallery/actions/workflows/quick-check.yml) 通過後，僅原始倉庫的 main push 可進入正式環境。其他分支、PR、標籤、排程和 workflow_dispatch 都不能發布。重新執行既有 main push 仍屬原事件，僅當提交仍是最新 main 才可重試。
+2. [Quick site checks](https://github.com/Wunia0219/scratch-gallery/actions/workflows/quick-check.yml) 通過後，僅原始倉庫的 main push 可進入正式環境。其他分支、PR、標籤、排程和 workflow_dispatch 都不能發布到正式站。重新執行既有 main push 仍屬原事件，僅當提交仍是最新 main 才可重試。
 3. 部署工作重新執行 `npm run cloudflare:pilot -- --production`。只包含已上架作品和檔案版活動。預覽與正式 D1 分開。未啟用的 Firebase 管理與投票功能不會發布。勿直接上傳 dist 或整個 .packages。
 4. 使用 Wrangler 的 `versions upload` 建立版本，核對 main 仍是該提交後，以 `versions deploy` 將流量交給此次上傳的版本。版本訊息記錄 Git SHA。此流程不修改 DNS、路由、防火牆、資料表或匯入資料。資料庫結構變動需另行規劃相容性及回復。
 5. 發布後唯讀抽查正式頁面、API、遊戲隔離、canonical、sitemap、404 與核准的 MP4 分段下載。檢查失敗會標示工作失敗，已發布的版本仍可能在線上。

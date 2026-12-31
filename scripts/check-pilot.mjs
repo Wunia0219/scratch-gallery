@@ -7,6 +7,11 @@ const { origin } = new URL(process.env.PILOT_ORIGIN)
 if (!/^https:\/\/scratch-gallery-pilot\.[a-z0-9-]+\.workers\.dev$/.test(origin)) throw Error('僅供 Cloudflare 測試站')
 const out = dirname(config).replaceAll('\\', '/') + '/public'
 const get = (path, options) => fetch(origin + path, { signal: AbortSignal.timeout(20000), ...options })
+if (process.env.GITHUB_REF === 'refs/heads/DEV' && process.env.GITHUB_SHA) {
+  const revision = await get('/dev-revision.json?sha=' + process.env.GITHUB_SHA, { cache: 'no-store' })
+  assert.equal(revision.status, 200)
+  assert.deepEqual(await revision.json(), { branch: 'DEV', sha: process.env.GITHUB_SHA })
+}
 const paths = []
 const videos = JSON.parse(await readFile(config, 'utf8')).assets.run_worker_first.filter(p => /\.mp4$/i.test(p))
 assert.ok(videos.length > 0 && videos.length <= 7)

@@ -2,6 +2,7 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    target-branch: DEV
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -16,10 +17,12 @@ updates:
         versions: ['7.x']
   - package-ecosystem: npm
     directory: /.github/wrangler
+    target-branch: DEV
     schedule:
       interval: weekly
   - package-ecosystem: github-actions
     directory: /
+    target-branch: DEV
     schedule:
       interval: weekly
     groups:

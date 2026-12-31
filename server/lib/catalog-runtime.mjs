@@ -10,7 +10,8 @@ export function catalogMode() {
   if (!['firebase', 'legacy'].includes(mode)) throw new ActivityError('作品資料模式設定不正確', 503)
   return mode
 }
-export const legacyCatalog = () => validateCatalog(games, creators).filter(game => !game.releasePending).map((game, index) => ({ ...game, sortOrder: 0, sortKey: `legacy:${String(9999999999999 - (Date.parse(game.publishedAt) || 0)).padStart(13, '0')}:${String(index).padStart(6, '0')}` })).sort((a, b) => a.sortKey.localeCompare(b.sortKey))
+import { visibleGame } from '../../src/cave/config.js'
+export const legacyCatalog = (env = process.env) => validateCatalog(games, creators).filter(visibleGame(env)).map((game, index) => ({ ...game, sortOrder: 0, sortKey: `legacy:${String(9999999999999 - (Date.parse(game.publishedAt) || 0)).padStart(13, '0')}:${String(index).padStart(6, '0')}` })).sort((a, b) => a.sortKey.localeCompare(b.sortKey))
 const publishedSourceControls = new Map(games.filter(game => !game.releasePending && game.controls).map(game => [game.id, game.controls]))
 export function withStudentControls(work) {
   const controls = publishedSourceControls.get(work.id)

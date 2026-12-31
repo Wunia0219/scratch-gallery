@@ -12,6 +12,7 @@ if (process.env.GITHUB_REF === 'refs/heads/DEV' && process.env.GITHUB_SHA) {
   assert.equal(revision.status, 200)
   assert.deepEqual(await revision.json(), { branch: 'DEV', sha: process.env.GITHUB_SHA })
 }
+const catalog = legacyCatalog({ GALLERY_TARGET: 'cloudflare', CONTEXT: 'deploy-preview', SITE_URL: origin })
 const paths = []
 const videos = JSON.parse(await readFile(config, 'utf8')).assets.run_worker_first.filter(p => /\.mp4$/i.test(p))
 assert.ok(videos.length > 0 && videos.length <= 7)
@@ -43,7 +44,7 @@ for (const path of paths) {
   assert.doesNotMatch(html, /rel="canonical"|netlify\.app/)
   assert.equal(html.includes((await readFile(out + path + 'index.html', 'utf8')).match(/<title>.+?<\/title>/)[0]), true)
 }
-for (const work of legacyCatalog()) {
+for (const work of catalog) {
   const game = await get(work.playUrl, { method: 'HEAD' })
   assert.equal(game.status, 200, work.id)
   assert.match(game.headers.get('content-security-policy') || '', /sandbox allow-scripts allow-pointer-lock/)
@@ -60,6 +61,12 @@ const page = await (await get('/api/works?role=student')).json()
 assert.equal(page.items.length, Math.min(page.total, 9))
 assert.equal((await get('/api/works?page=999999')).status, 404)
 assert.equal((await get('/api/play-counts', { method: 'POST', headers: { origin: 'https://giraffegallery.com' } })).status, 403)
+// Confirm the protected route exists without creating a player or persisting a save.
+const probe = await get('/api/cave/save', {
+  method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: '{}',
+})
+assert.equal(probe.status, 401)
+assert.equal(probe.headers.get('cache-control'), 'no-store')
 const counts = await (await get('/api/play-counts')).json()
-assert.equal(Object.keys(counts.counts).length, legacyCatalog().length)
-console.log('PASS', paths.length, 'pages,', legacyCatalog().length, 'games, isolated D1, API, CSP/CORS, noindex, redirects and 404')
+assert.equal(Object.keys(counts.counts).length, catalog.length)
+console.log('PASS', paths.length, 'pages,', catalog.length, 'games, isolated D1, API, CSP/CORS, noindex, redirects and 404')

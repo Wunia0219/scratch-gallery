@@ -55,7 +55,7 @@ const headers = buildHeaders(origin, production, ['/students/*', '/teachers/*', 
   .split('\n\n').filter(rule => !rule.startsWith('/admin/') && !rule.includes('*index.html') && !/^\/[^/]+\.json\n/.test(rule)).join('\n\n')
 await writeFile(out + '/_headers', headers)
 await writeFile(out + '/_redirects', redirects.join('\n') + '\n')
-const catalog = legacyCatalog()
+const catalog = legacyCatalog(env)
 if (paths.length !== catalog.length + 2 + ['student','teacher'].reduce((sum, role) =>
   sum + Math.max(1, Math.ceil(catalog.filter(w => w.creatorType === role).length / PAGE_SIZE)), 0)) throw Error('作品或分頁數不符')
 const videoPaths = Object.keys(videoSizes).sort()
@@ -67,7 +67,8 @@ const config = { name, main: './entry.mjs', compatibility_date: '2026-10-01', co
   ...(production ? { routes: [{ pattern: 'giraffegallery.com/*', zone_name: 'giraffegallery.com' }] } : {}),
   assets: { directory: './public', binding: 'ASSETS', html_handling: 'force-trailing-slash', not_found_handling: '404-page',
     run_worker_first: ['/api/*', '/.netlify/functions/*', ...videoPaths] },
-  limits: { cpu_ms: 50 },
+  // Password verification is CPU-bound on the test site.
+  limits: { cpu_ms: production ? 50 : 500 },
   d1_databases: [{ binding: 'DB', database_name: name, database_id: databaseId || 'local-only' }] }
 await writeFile(dir + '/wrangler.json', JSON.stringify(config, null, 2))
 if (process.env.GITHUB_OUTPUT) {

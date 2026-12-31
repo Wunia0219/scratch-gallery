@@ -570,5 +570,27 @@
       "desktop"
     ],
     "publishedAt": "2026-11-20T07:16:54.522Z"
+  },
+  {
+    "description": "隊長失蹤了，只留下半張地圖、一只指南針和一盞提燈。躲開殭屍的伏擊，跟著青色燈火找出路。你會直接逃出去，還是帶回三件遺物，解開隊長失蹤的謎？",
+    "category": "冒險",
+    "age": "10+",
+    "tags": [
+      "迷宮",
+      "冒險",
+      "探索"
+    ],
+    "id": "73231635-e26e-44c6-8a53-b40b84d3c6bb",
+    "title": "岩窟脫困",
+    "playUrl": "/games/73231635-e26e-44c6-8a53-b40b84d3c6bb/index.html",
+    "thumbnail": "/games/73231635-e26e-44c6-8a53-b40b84d3c6bb/cover.png",
+    "creatorId": "230fe9bc-9a9c-4618-9fd1-04998ab4a20c",
+    "releasePending": true,
+    "controls": "按空白鍵選隊員，WASD 移動，滑鼠或左右鍵轉身，空白鍵攻擊，E 開箱，G 看地圖，P 暫停。平板請橫放，左手移動、右手滑動轉身。",
+    "objective": "找到岩窟出口，帶回失落的遺物。",
+    "devices": [
+      "desktop",
+      "mobile"
+    ]
   }
 ]

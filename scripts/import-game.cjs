@@ -8,6 +8,8 @@ const { buildEntry, preserveImages, commitImport } = require('./lib/import-trans
 const { UUID_PATTERN, SLUG_PATTERN } = require('../src/lib/identifiers.js')
 const { createLeaderboardBridge } = require('./lib/leaderboard-bridge.cjs')
 
+const { caveGameId } = require('../src/cave/config.js')
+const { prepareCave } = require('./cave/pack.cjs')
 const projectRoot = path.resolve(__dirname, '..')
 const publicRoot = path.join(projectRoot, 'public')
 const gamesRoot = path.join(publicRoot, 'games')
@@ -199,6 +201,7 @@ async function main() {
     packager.options.custom.js = createLeaderboardBridge(id)
   }
   console.log('[3/5] 正在打包網站 ZIP')
+  if (id === caveGameId) prepareCave(packager)
   const result = await packager.package()
   if (result.type !== 'application/zip') throw new Error(`預期 ZIP，實際得到 ${result.type}`)
 
@@ -225,6 +228,10 @@ async function main() {
     await extractZip(result.data, stagingDirectory)
     console.log('正在共用 TurboWarp 執行核心與重複素材')
     await optimizeGamePackage(stagingDirectory)
+    if (id === caveGameId) {
+      const html = path.join(stagingDirectory, 'index.html')
+      await fs.writeFile(html, (await fs.readFile(html, 'utf8')).replace(/^[ \t]+$/gm, ''))
+    }
     await preserveImages(existingEntry, id, publicRoot, stagingDirectory, Boolean(options.thumbnail))
     if (options.thumbnail) {
       const thumbnailPath = path.resolve(options.thumbnail)

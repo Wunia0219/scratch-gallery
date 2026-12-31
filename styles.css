@@ -583,6 +583,17 @@ dialog::backdrop { background: rgba(13,20,16,.72); backdrop-filter: blur(4px); }
 .icon-button:active { box-shadow: inset 0 2px 4px rgba(31,55,76,.1); transform: translateY(1px); }
 .player-shell { aspect-ratio: 4/3; background: #111; }
 .player-shell iframe { display: block; width: 100%; height: 100%; border: 0; }
+.game-dialog.cave-playing[open] { display: flex; flex-direction: column; height: min(960px, calc(100dvh - 32px)); }
+.game-dialog.cave-playing .dialog-bar { padding: 6px 16px; }
+.game-dialog.cave-playing .eyebrow { display: none; }
+.game-dialog.cave-playing .player-shell { flex: 1; min-height: 0; aspect-ratio: auto; }
+.game-dialog.cave-playing.player-expanded[open] { height: 100dvh; }
+@media (max-height: 530px) {
+  .game-dialog.cave-playing[open] { width: 100%; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
+  .game-dialog.cave-playing .dialog-bar { position: absolute; top: 0; right: 0; padding: 6px; }
+  .game-dialog.cave-playing .dialog-bar h2 { position: absolute; clip-path: inset(50%); }
+  .game-dialog.cave-playing .toolbar { padding-right: 62px; }
+}
 .game-dialog.player-expanded { display: flex; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; flex-direction: column; border-radius: 0; }
 .game-dialog.player-expanded .dialog-bar { padding-top: max(12px, env(safe-area-inset-top)); padding-right: max(12px, env(safe-area-inset-right)); padding-left: max(12px, env(safe-area-inset-left)); }
 .game-dialog.player-expanded .player-shell { min-height: 0; flex: 1; aspect-ratio: auto; }

@@ -1,5 +1,6 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { caveGameId } from '../cave/config.js'
+import { defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { loadLeaderboard, submitLeaderboard } from '../lib/leaderboardClient.js'
 import { useLanguage } from '../i18n'
 
@@ -13,6 +14,9 @@ const dialog = ref(null)
 const playerFrame = ref(null)
 const playerExpanded = ref(false)
 const initialPlayerLanguage = ref(language.value)
+const CaveAccount = defineAsyncComponent(() => import('../cave/CaveAccount.vue'))
+const cave = ref(null)
+const cavePlaying = ref(false)
 let closing = false
 const leaderboardChannel = 'scratch-gallery-leaderboard-v1'
 const leaderboardStatus = ref('')
@@ -22,6 +26,7 @@ let leaderboardQueue = Promise.resolve()
 watch(
   () => props.game,
   async (game) => {
+    cavePlaying.value = false
     initialPlayerLanguage.value = language.value
     playerExpanded.value = false
     leaderboardStatus.value = ''
@@ -41,7 +46,13 @@ function syncPlayerLanguage() {
   }, '*')
 }
 
-function close() {
+function onFrameLoaded() {
+  syncPlayerLanguage()
+  cave.value?.connect(playerFrame.value)
+}
+
+async function close() {
+  if (cave.value && !await cave.value.leave()) return
   if (dialog.value?.open) dialog.value.close()
   notifyClose()
 }
@@ -141,7 +152,7 @@ onBeforeUnmount(() => {
   <dialog
     ref="dialog"
     class="game-dialog"
-    :class="{ 'player-expanded': playerExpanded }"
+    :class="{ 'player-expanded': playerExpanded, 'cave-playing': cavePlaying }"
     :aria-labelledby="game ? 'dialog-title' : undefined"
     @click="closeFromBackdrop"
     @cancel="cancel"
@@ -157,7 +168,9 @@ onBeforeUnmount(() => {
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </div>
-      <div class="player-shell">
+      <CaveAccount v-if="game.id === caveGameId" ref="cave" :cover="game.thumbnail"
+        @play="cavePlaying = true" @reset="cavePlaying = false; playerExpanded = false" />
+      <div v-if="game.id !== caveGameId || cavePlaying" class="player-shell">
         <!-- allowfullscreen also covers the sandboxed frame's opaque origin. -->
         <iframe
           ref="playerFrame"
@@ -168,10 +181,10 @@ onBeforeUnmount(() => {
           allow="autoplay"
           allowfullscreen
           loading="lazy"
-          @load="syncPlayerLanguage"
+          @load="onFrameLoaded"
         />
       </div>
-      <p class="dialog-note">{{ t('closeGame') }}</p>
+      <p v-if="game.id !== caveGameId" class="dialog-note">{{ t('closeGame') }}</p>
       <p v-if="game.leaderboard" class="dialog-note" role="status">
         {{ leaderboardStatus && t(leaderboardStatus) }}
         <button v-if="retrySubmission" class="button" type="button" @click="retryLeaderboard">{{ t('scoreRetry') }}</button>

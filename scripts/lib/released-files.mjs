@@ -1,3 +1,4 @@
+import { visibleGame } from '../../src/cave/config.js'
 import { cp, readFile, writeFile } from 'node:fs/promises'
 import { relative, resolve, sep } from 'node:path'
 import { validateCatalog } from '../../src/lib/catalog.js'
@@ -10,7 +11,7 @@ export function releasedFilesOnly() {
 export async function copyReleasedFiles() {
   const root = resolve('public')
   const read = async name => JSON.parse(await readFile(resolve(root, name), 'utf8'))
-  const games = (await read('games.json')).filter(game => !game.releasePending)
+  const games = (await read('games.json')).filter(visibleGame(process.env))
   const creatorIds = new Set(games.map(game => game.creatorId))
   const creators = (await read('creators.json')).filter(creator => creatorIds.has(creator.id))
   validateCatalog(games, creators)

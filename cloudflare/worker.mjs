@@ -5,6 +5,8 @@ import { ActivityError } from '../src/lib/activitySchema.js'
 import { staticList } from '../src/lib/staticCatalog.js'
 import { halloweenShowcase } from '../src/lib/halloweenShowcase.js'
 import { galleryStore } from './storage.mjs'
+import cave from './cave/worker.mjs'
+import { caveGameId, caveOrigin, localOrigin } from '../src/cave/config.js'
 import { serveVideo } from './video.mjs'
 
 const json = (value, status = 200) => Response.json(value, { status, headers: {
@@ -19,6 +21,12 @@ export function createWorker({ catalog, state, showcase, teaser, origin, product
       const url = new URL(request.url), path = url.pathname
       if (Object.hasOwn(videoSizes, path) && ['GET', 'HEAD'].includes(request.method)) {
         return serveVideo(request, env.ASSETS, videoSizes[path])
+      }
+      if (path.startsWith('/api/cave/')) {
+        if (production || ![caveOrigin, localOrigin].includes(origin) || !ids.includes(caveGameId)) {
+          return json({ error: '找不到服務。' }, 404)
+        }
+        return cave.fetch(request, { CAVE_DB: env.DB, CAVE_ORIGIN: origin })
       }
       const api = path.replace(/^\/\.netlify\/functions\//, '/api/')
       if (api === '/api/play-counts' || api === '/api/word-alchemy-leaderboard') {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import { caveGameId } from '../src/cave/config.js'
 import { createWorker } from '../cloudflare/worker.mjs'
 import { legacyCatalog } from '../server/lib/catalog-runtime.mjs'
 import { initialSiteState } from '../server/lib/activity-service.mjs'
@@ -88,6 +89,7 @@ const DB = {
     return {
       bind(...values) { params = values; return this },
       all() { return { results: stmt.all(...params) } },
+      first() { return stmt.get(...params) },
       run() { return stmt.run(...params) },
     }
   },
@@ -131,6 +133,39 @@ test('只有核准的 MP4 會切片，支援播放、拖曳、條件請求與邊
   const other = await video.fetch(new Request(origin + '/assets/other.mp4'), { ASSETS })
   assert.equal(other.headers.get('accept-ranges'), null)
 })
+test('岩窟只在 DEV 開放，獨立登入可續玩，舊進度和登出後的請求不能覆蓋存檔', async () => {
+  const preview = legacyCatalog({ GALLERY_TARGET: 'cloudflare', CONTEXT: 'deploy-preview', SITE_URL: devOrigin })
+  assert.equal(preview.find(w => w.id === caveGameId)?.creatorType, 'teacher')
+  assert.ok(!legacyCatalog({ CONTEXT: 'production' }).some(w => w.id === caveGameId))
+  const site = createWorker({ catalog: preview, origin: devOrigin, production: false })
+  const request = (op, data, token, from = devOrigin) => new Request(devOrigin + '/api/cave/' + op, {
+    method: 'POST', body: JSON.stringify(data), headers: {
+      origin: from, 'content-type': 'application/json', authorization: 'Bearer ' + token,
+    },
+  })
+  const post = (...args) => site.fetch(request(...args), { DB })
+  const prod = createWorker({ catalog: preview, origin: 'https://giraffegallery.com', production: true })
+  assert.equal((await prod.fetch(request('login', {}), { DB })).status, 404)
+  assert.equal((await post('register', {}, '', 'null')).status, 403)
+  db.exec(readFileSync('cloudflare/cave/schema.sql', 'utf8'))
+  const credentials = { name: '測試旅人', password: randomUUID() }
+  const a = await (await post('register', credentials)).json()
+  assert.ok(a.token)
+  assert.equal(a.data, null)
+  assert.equal((await post('login', { ...credentials, password: randomUUID() })).status, 401)
+  const b = await (await post('login', credentials)).json()
+  assert.notEqual(a.token, b.token)
+  const data = { version: 21, scores: [12, 3, 0, 0, 0], run: null }
+  assert.equal((await post('save', { data: { ...data, run: {} }, revision: 0 }, a.token)).status, 400)
+  assert.equal((await post('save', { data, revision: 0 }, a.token)).status, 200)
+  assert.equal((await post('save', { data, revision: 0 }, b.token)).status, 409)
+  const c = await (await post('login', credentials)).json()
+  assert.equal(c.revision, 1)
+  assert.deepEqual(c.data, data)
+  assert.equal((await post('logout', {}, c.token)).status, 200)
+  assert.equal((await post('save', { data, revision: 1 }, c.token)).status, 401)
+})
+
 const worker = createWorker({ catalog, origin, production: false, state: initialSiteState() })
 const call = (path, data, from = origin) => worker.fetch(new Request(origin + '/api/' + path, data ? {
   method: 'POST', body: JSON.stringify(data), headers: { origin: from, 'content-type': 'application/json' },

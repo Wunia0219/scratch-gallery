@@ -17,7 +17,8 @@ const sitemap = firebaseCatalog ? '' : await readFile('dist/sitemap.xml', 'utf8'
 const titles = new Set()
 const descriptions = new Set()
 const links = new Map()
-const released = games.filter(game => !game.releasePending)
+import { visibleGame } from '../src/cave/config.js'
+const released = games.filter(visibleGame(process.env))
 if (releasedFilesOnly()) {
   const json = async path => JSON.parse(await readFile(path, 'utf8'))
   const standalone = await json('public/standalone-games.json')

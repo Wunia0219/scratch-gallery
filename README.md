@@ -1,5 +1,7 @@
 # Scratch 學習館
 
+[分支分工與套件升級](docs/branches.md)　執行 `node scripts/branch-report.mjs` 比對正式與測試分支的作品及套件。
+
 繁體中文／英文 Scratch 作品展示站，使用 Vue 3、Vite 與 Node.js 24。站主在本機打包遊戲。原站使用 Netlify Functions／Blobs，另有待啟用的 Firebase 管理、作品及投票功能。
 
 正式網址由 Cloudflare 路由 `giraffegallery.com/*` 接入 `scratch-gallery` Worker。僅原始倉庫的 `main` 推送並通過檢查後會更新正式站。`DEV` 推送使用獨立環境更新[測試站](https://scratch-gallery-pilot.nini900219.workers.dev/)，Worker 與 D1 均為 `scratch-gallery-pilot`。PR、標籤、其他分支、排程和手動檢查都不發布。詳見[Cloudflare 部署與回復](docs/cloudflare-deployment.md)。

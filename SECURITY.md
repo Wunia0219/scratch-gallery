@@ -35,7 +35,7 @@ Windows ARM64 建置請用 `npm ci` 安裝鎖檔中的 Vite 與 Rolldown 配對�
 - Cloudflare 預覽及正式 D1 必須分離。Blobs 原始事件、玩家資料與匯入 SQL 只放在 Git 忽略的本機備份目錄，禁止上傳到靜態網站或測試資料庫。詳見[部署與回復](docs/cloudflare-deployment.md)。
 - `security.yml`：每月 1、15 日 02:17 UTC（台灣 10:17）及手動執行，另跑弱點掃描與 Chromium。排程需已合併預設分支、帳號可用，時間可能延遲。
 - D1 快照包含暱稱與事件識別碼，只能存放在受保護的本機目錄。不可提交至 Git、Actions 日誌或公開建置產物。使用離線還原測試檢查快照。
-- Dependabot 每週檢查，npm minor／patch 與 Actions 分組，major 分開審查；不自動合併。
+- Dependabot 每週以 `DEV` 為目標，檢查網站與 Wrangler 的 npm 依賴及 GitHub Actions。PR 不自動合併。預設分支的安全警示需另行追蹤，詳見[分支與發布](docs/branches.md)。
 - 移除 Firebase 間接相依套件的 `@grpc/grpc-js` override 前，先確認相容版本並重跑弱點掃描。
 - TypeScript 7 曾與目前 vue-tsc 不相容，維持 6.0.3 並暫排除 7.x；升級型別工具鏈時重新評估。不要 `npm audit fix --force`。
 

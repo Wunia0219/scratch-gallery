@@ -20,7 +20,14 @@ node scripts/branch-report.mjs
 git diff --stat origin/main DEV -- public/games.json public/games cloudflare server src
 ```
 
-`origin/HEAD` 指向預設分支。圖上的舊提交與合併線會保留。Dependabot 的排程可能建立新的暫時分支，驗證更新後再清理。
+`origin/HEAD` 指向預設分支。圖上的舊提交與合併線會保留。長期分支是 `main` 與 `DEV`。Dependabot 另建暫時分支供驗證，PR 結案後可清理對應分支。
+
+## 每週套件更新
+
+1. GitHub 讀取預設分支 `main` 的 [Dependabot 設定](../.github/dependabot.yml)。網站 npm、Wrangler npm 和 GitHub Actions 三組都比對 `DEV`，版本更新 PR 的目的分支也都是 `DEV`。
+2. 開 PR 只跑檢查。檢查通過後，審查套件與鎖檔差異、相容性及安全警示。需要更新才合併到 `DEV`，由測試站自動部署。
+3. GitHub 仍會針對預設分支發出安全警示。安全修補 PR 是獨立設定，目前維持關閉。若正式依賴有風險，單獨評估修補，不會因 DEV 完成升級就一併解除。
+4. 僅修改 `.github/dependabot.yml`、`.github/workflows/quick-check.yml` 與 `.github/wrangler/` 下的 `package.json`、`package-lock.json` 時，main 仍執行驗證，但不發布正式站。加入其他檔案即適用原本的正式發布流程。
 
 ## 按變更種類處理
 

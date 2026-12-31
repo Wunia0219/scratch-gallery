@@ -47,6 +47,9 @@ export async function publishDev(sha, head, upload, deploy) {
 if (import.meta.main) {
   const env = process.env
   validateDevSource(env, JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8')))
+  // Do not rely on the shared runner's anonymous GitHub API quota.
+  const { GITHUB_TOKEN: githubToken, ...uploadEnv } = env
+  if (!githubToken) throw Error('Missing read-only GitHub token')
   if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) {
     throw Error('Configure the pilot Worker credentials in cloudflare-dev')
   }
@@ -64,7 +67,9 @@ if (import.meta.main) {
   const output = resolve(env.RUNNER_TEMP, 'dev-upload-' + env.GITHUB_RUN_ID + '-' + env.GITHUB_RUN_ATTEMPT + '.jsonl')
   const head = async () => {
     const response = await fetch('https://api.github.com/repos/' + repository + '/git/ref/heads/DEV', {
-      headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(15000)
+      headers: { 'Cache-Control': 'no-cache', Authorization: 'Bearer ' + githubToken,
+        Accept: 'application/vnd.github+json', 'User-Agent': 'scratch-gallery-dev' },
+      redirect: 'error', signal: AbortSignal.timeout(15000)
     })
     if (!response.ok) throw Error('Cannot confirm DEV head (' + response.status + ')')
     return (await response.json()).object.sha
@@ -72,7 +77,7 @@ if (import.meta.main) {
   const run = (...args) => execFileSync(process.execPath, [
     '.github/wrangler/node_modules/wrangler/bin/wrangler.js', 'versions', ...args,
     '--message', 'GitHub DEV ' + sha, '--config', env.GALLERY_CONFIG
-  ], { stdio: 'inherit', env: { ...env, WRANGLER_OUTPUT_FILE_PATH: output } })
+  ], { stdio: 'inherit', env: { ...uploadEnv, WRANGLER_OUTPUT_FILE_PATH: output } })
   await publishDev(sha, head, () => {
     run('upload')
     return readFileSync(output, 'utf8').trim().split('\n').map(line => JSON.parse(line))
